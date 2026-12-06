@@ -8,7 +8,7 @@ public class CommandSubmarine : MonoBehaviour
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
-        submarine = GetComponentInParent<Submarine>();
+        submarine = transform.parent.Find("SubmarineBody")?.GetComponent<Submarine>();
     }
 
     // Update is called once per frame
@@ -24,7 +24,6 @@ public class CommandSubmarine : MonoBehaviour
             PlayerMovement player = other.gameObject.GetComponent<PlayerMovement>();
             if (player != null)
             {
-                Debug.Log("player");
                 player.MoveSubmarine(submarine);
                 
             }

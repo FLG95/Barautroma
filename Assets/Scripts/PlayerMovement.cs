@@ -177,7 +177,7 @@ public class PlayerMovement : MonoBehaviour
         
         //not swimming
         movedirection = orientation.forward * _moveInput.y + orientation.right * _moveInput.x;
-
+        
         if (OnSlope())
         {
             _rb.AddForce(Vector3.ProjectOnPlane(movedirection, slopeHit.normal).normalized * _moveSpeed * 20f, ForceMode.Force);
@@ -186,7 +186,7 @@ public class PlayerMovement : MonoBehaviour
                 _rb.AddForce(Vector3.down * 80f, ForceMode.Force);
             }
         }
-         
+        
         if (_isGrounded)
         {
             _rb.AddForce(movedirection.normalized * _moveSpeed * 10f,ForceMode.Force);
@@ -305,7 +305,6 @@ public class PlayerMovement : MonoBehaviour
     {
         if (_isInteracting)
         {
-            Debug.Log("bouge");
             submarine.Move();
         }
     }
