@@ -4,14 +4,10 @@ using UnityEngine;
 public class Submarine : MonoBehaviour
 {
     private Transform subRoot; // Référence vers le parent (la racine du sous-marin)
-    private bool shouldMove;
     private Transform playerTransform;
     
     private Vector3 lastSubPosition;
     private Quaternion lastSubRotation;
-
-    [SerializeField] private float moveSpeed = 10f;
-    [SerializeField] private float rotationSpeed = 10f;
 
     private void Start()
     {
@@ -22,13 +18,7 @@ public class Submarine : MonoBehaviour
     public void FixedUpdate()
     {
         // 1. Move and rotate the submarine root first
-        if (shouldMove)
-        {
-            subRoot.position += new Vector3(1f, 0f, 0f) * (moveSpeed * Time.fixedDeltaTime);
-            subRoot.Rotate(new Vector3(0f, 1f, 0f) * (rotationSpeed * Time.fixedDeltaTime));
 
-            shouldMove = false;
-        }
 
         // 2. Update the player to match the sub's new position and rotation
         if (playerTransform != null)
@@ -42,6 +32,8 @@ public class Submarine : MonoBehaviour
 
             // Rotate the player's heading to match the sub's turn
             playerTransform.rotation = deltaRotation * playerTransform.rotation;
+            
+            
         }
         
         // 3. Save current position and rotation for the next frame
@@ -49,10 +41,7 @@ public class Submarine : MonoBehaviour
         lastSubRotation = subRoot.rotation;
     }
 
-    public void Move()
-    {
-        shouldMove = true;
-    }
+
 
     private void OnTriggerEnter(Collider other)
     {
@@ -67,7 +56,6 @@ public class Submarine : MonoBehaviour
             playerTransform = other.transform;
             lastSubPosition = subRoot.position; // Utilise bien la position du parent racine
             lastSubRotation = subRoot.rotation; // Utilise bien la rotation du parent racine
-            Debug.Log("Submarine hit by Player");
         }
         else
         {

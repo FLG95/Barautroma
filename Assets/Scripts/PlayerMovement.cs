@@ -1,5 +1,3 @@
-using System;
-using System.ComponentModel;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -55,8 +53,7 @@ public class PlayerMovement : MonoBehaviour
     private LayerMask groundLayerMask;
     
     private Rigidbody _rb;
-    [SerializeField]
-    private Rigidbody subRb;
+
     private Vector2 _moveInput;
     
     private bool _readyToJump = true;
@@ -82,6 +79,20 @@ public class PlayerMovement : MonoBehaviour
 
     private Vector3 movedirection;
     
+    [Header("Submarine Piloting")]
+    [SerializeField] private SubmarineNavigation activeSubmarine;
+    [SerializeField] private SubmarineNavigation nearbySubmarine;
+    [SerializeField] private LayerMask navScreenLayerMask;
+    [SerializeField] private float maxRayDistance = 5f;
+    
+    private Vector2 _pointerScreenPos;
+
+    [SerializeField] private bool _isPiloting = false;
+    [SerializeField] private bool _isHoldingNavigate = false;
+    [SerializeField] private Camera mainCamera;
+    [SerializeField] private Transform cameraHeadPos;
+
+    private CameraController _cameraController;
     
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
@@ -89,13 +100,37 @@ public class PlayerMovement : MonoBehaviour
         _rb = GetComponent<Rigidbody>();
         _rb.freezeRotation = true;
         _rb.interpolation = RigidbodyInterpolation.Interpolate;
-
+        
+        _cameraController = GetComponent<CameraController>();
+        
+        
     }
 
     private void Update()
     {
         _isGrounded = Physics.Raycast(transform.position, Vector3.down, playerHeight * 0.5f+ 0.2f, groundLayerMask);
+        
+        
+        if (_isPiloting && _isHoldingNavigate && activeSubmarine != null && mainCamera != null)
+        {
 
+
+            // 2. Projette la souris à une distance fixe devant la caméra (ex. 5 unités)
+            Vector3 screenPoint = new Vector3(_pointerScreenPos.x, _pointerScreenPos.y, maxRayDistance);
+            Vector3 worldTarget = mainCamera.ScreenToWorldPoint(screenPoint);
+
+            // 3. Crée un rayon qui part pile du centre de la caméra vers ce point
+            Vector3 rayOrigin = mainCamera.transform.position;
+            Vector3 rayDirection = (worldTarget - rayOrigin).normalized;
+            Ray ray = new Ray(rayOrigin, rayDirection);
+
+            
+            if (Physics.Raycast(ray, out RaycastHit hit, maxRayDistance, navScreenLayerMask))
+            {
+                activeSubmarine.UpdateScreenInput(hit);
+                
+            }
+        }
     }
 
     private void FixedUpdate()
@@ -103,7 +138,6 @@ public class PlayerMovement : MonoBehaviour
         MovePlayer();
         SpeedControl();
         MovementStateHandler();
-        //Debug.Log(_rb.linearVelocity.magnitude);
     }
     
     
@@ -162,6 +196,8 @@ public class PlayerMovement : MonoBehaviour
 
     private void MovePlayer()
     {
+        if (_isPiloting) return;
+        
         if (_isSwimming)
         {
             Vector3 swimDirection = cameraTransform.forward * _moveInput.y + cameraTransform.right * _moveInput.x;
@@ -301,17 +337,106 @@ public class PlayerMovement : MonoBehaviour
         }
     }
 
-    public void MoveSubmarine(Submarine submarine)
-    {
-        if (_isInteracting)
-        {
-            submarine.Move();
-        }
-    }
-
     public void OnInterract(InputAction.CallbackContext context)
     {
         _isInteracting = context.performed;
+        
+        if (context.performed)
+        {
+            if (_isPiloting)
+            {
+                // Quitter le pilotage même si le collider a bougé
+                TogglePiloting(null);
+            }
+            else if (nearbySubmarine != null)
+            {
+                TogglePiloting(nearbySubmarine);
+            }
+        }
+    }
+    
+    public void OnMousePosition(InputAction.CallbackContext context)
+    {
+        _pointerScreenPos = context.ReadValue<Vector2>();
+        Debug.Log(_pointerScreenPos);
+    }
+
+    public void OnLeftClick(InputAction.CallbackContext context)
+    {
+        if (!_isPiloting) return;
+
+        if (context.performed)
+        {
+            _isHoldingNavigate = true;
+        }
+        else if (context.canceled)
+        {
+            _isHoldingNavigate = false;
+        }
+    }
+
+    public void OnRightClick(InputAction.CallbackContext context)
+    {
+        if (_isPiloting && context.performed && activeSubmarine != null)
+        {
+            activeSubmarine.CancelNavigation();
+        }
+    }
+
+    // Call this when interacting with the submarine's helm/console
+    public void TogglePiloting(SubmarineNavigation submarine)
+    {
+        _isPiloting = !_isPiloting;
+        activeSubmarine = _isPiloting ? submarine : null;
+        _isHoldingNavigate = false;
+        Cursor.lockState = _isPiloting ? CursorLockMode.None : CursorLockMode.Locked;
+        Cursor.visible = _isPiloting;
+        
+        if (_isPiloting && submarine != null)
+        {
+            // Stopper toute inertie et désactiver la physique dynamique du joueur
+            _moveInput = Vector2.zero;
+            _rb.linearVelocity = Vector3.zero;
+            _rb.angularVelocity = Vector3.zero;
+            _rb.isKinematic = true;
+            
+            // Téléporter exactement sur le point de pilotage (position)
+            transform.position = submarine.GetPlayerPos().position;
+            // Synchroniser immédiatement le moteur physique avec la nouvelle position
+            Physics.SyncTransforms();
+            
+            // Look vers screen (rotation de la caméra)
+            float eyeHeight = mainCamera.transform.position.y - transform.position.y;
+            Vector3 futureEyePos = submarine.GetPlayerPos().position + Vector3.up * eyeHeight;
+            Vector3 lookDir = submarine.GetScreenTransform().position - futureEyePos;
+            mainCamera.transform.rotation = Quaternion.LookRotation(lookDir);
+
+            // Déverrouiller la souris
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+        }else
+        {
+            
+            // Réactiver la physique normale du joueur
+            _rb.isKinematic = false;
+            _rb.linearVelocity = Vector3.zero;
+
+            _cameraController.SyncRotationWithCurrentTransform();
+            
+            // Reverrouiller la souris
+            Cursor.lockState = CursorLockMode.Locked;
+            Cursor.visible = false;
+        }
+    }
+    
+    public void SetNearbySubmarine(SubmarineNavigation submarine)
+    {
+        nearbySubmarine = submarine;
+    }
+
+    public bool GetIsPiloting()
+    {
+        return _isPiloting;
     }
    
 }

@@ -11,7 +11,7 @@ GameObject:
   - component: {fileID: 4011791746390104783}
   - component: {fileID: 300876070000463557}
   - component: {fileID: 6615601647380366449}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: PlayerObject
   m_TagString: Player
   m_Icon: {fileID: 0}
@@ -104,7 +104,7 @@ GameObject:
   - component: {fileID: 4089626978661557982}
   - component: {fileID: 1709182420290558450}
   - component: {fileID: 361935846296163939}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Player
   m_TagString: Player
   m_Icon: {fileID: 0}
@@ -300,6 +300,54 @@ MonoBehaviour:
         m_CallState: 2
     m_ActionId: 97056264-8810-4dd5-be17-8e3eaa9d4bc2
     m_ActionName: 'Player/Interact[/Keyboard/e]'
+  - m_PersistentCalls:
+      m_Calls:
+      - m_Target: {fileID: 1709182420290558450}
+        m_TargetAssemblyTypeName: PlayerMovement, Assembly-CSharp
+        m_MethodName: OnLeftClick
+        m_Mode: 0
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
+    m_ActionId: 04b2b221-2b08-45ff-9b39-2c974cc94291
+    m_ActionName: 'Player/LeftClick[/Mouse/leftButton]'
+  - m_PersistentCalls:
+      m_Calls:
+      - m_Target: {fileID: 1709182420290558450}
+        m_TargetAssemblyTypeName: PlayerMovement, Assembly-CSharp
+        m_MethodName: OnRightClick
+        m_Mode: 0
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
+    m_ActionId: cbafe933-1363-4491-a8cf-ae4928af669d
+    m_ActionName: 'Player/RightClick[/Mouse/rightButton]'
+  - m_PersistentCalls:
+      m_Calls:
+      - m_Target: {fileID: 1709182420290558450}
+        m_TargetAssemblyTypeName: PlayerMovement, Assembly-CSharp
+        m_MethodName: OnMousePosition
+        m_Mode: 0
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
+    m_ActionId: 5c31363e-c6fa-4fef-bed3-75b9120470ab
+    m_ActionName: 'Player/MousePosition[/Mouse/position]'
   m_NeverAutoSwitchControlSchemes: 0
   m_DefaultControlScheme: 
   m_DefaultActionMap: Player
@@ -320,6 +368,7 @@ MonoBehaviour:
   walkspeed: 5
   runspeed: 7
   swimSpeed: 2
+  swimSprintSpeed: 3
   jumpForce: 5
   jumpCooldown: 0.25
   airMultiplier: 0.4
@@ -331,7 +380,9 @@ MonoBehaviour:
   orientation: {fileID: 8257297951092315395}
   groundLayerMask:
     serializedVersion: 2
-    m_Bits: 8
+    m_Bits: 136
+  activeSubmarine: {fileID: 0}
+  nearbySubmarine: {fileID: 0}
 --- !u!114 &361935846296163939
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -356,7 +407,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 8257297951092315395}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Orientation
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -387,7 +438,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 3073691237525957311}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: CameraPos
   m_TagString: Untagged
   m_Icon: {fileID: 0}

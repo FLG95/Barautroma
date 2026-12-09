@@ -1,33 +1,31 @@
 using System;
+using Unity.Collections;
 using UnityEngine;
 
 public class CommandSubmarine : MonoBehaviour
 {
     
-    Submarine submarine;
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
-    void Start()
+    private SubmarineNavigation _submarine;
+    
+    private void Awake()
     {
-        submarine = transform.parent.Find("SubmarineBody")?.GetComponent<Submarine>();
+        if (_submarine == null)
+            _submarine = transform.parent.GetComponentInChildren<SubmarineNavigation>();
     }
-
-    // Update is called once per frame
-    void Update()
+    
+    private void OnTriggerEnter(Collider other)
     {
-        
-    }
-
-    private void OnTriggerStay(Collider other)
-    {
-        if (other.gameObject.CompareTag("Player"))
+        if (other.CompareTag("Player") && other.TryGetComponent(out PlayerMovement player))
         {
-            PlayerMovement player = other.gameObject.GetComponent<PlayerMovement>();
-            if (player != null)
-            {
-                player.MoveSubmarine(submarine);
-                
-            }
+            player.SetNearbySubmarine(_submarine);
         }
-        
+    }
+
+    private void OnTriggerExit(Collider other)
+    {
+        if (other.CompareTag("Player") && other.TryGetComponent(out PlayerMovement player))
+        {
+            player.SetNearbySubmarine(null);
+        }
     }
 }
