@@ -39,6 +39,9 @@ public class SubmarineNavigation : MonoBehaviour
     private Vector3 _localTargetFront;
     private Vector3 _localFaceNormal;
     private bool _hasCachedCenter;
+    
+    private Vector3 _tickLinearAccel;
+    private Vector3 _tickAngularAccel;
 
     public Vector3 GetCurrentVelocity()
     {
@@ -67,6 +70,8 @@ public class SubmarineNavigation : MonoBehaviour
         _rb.isKinematic = false;
         _rb.useGravity = false;
         _rb.interpolation = RigidbodyInterpolation.Interpolate;
+        _rb.angularDamping = 2f;
+        _rb.linearDamping = 0.5f;
 
         if (trajectoryLine != null)
         {
@@ -120,6 +125,8 @@ public class SubmarineNavigation : MonoBehaviour
 
     private void FixedUpdate()
     {
+        _tickLinearAccel = Vector3.zero;
+        _tickAngularAccel = Vector3.zero;
         MoveSubmarine();
         MoveForwardSubmarine();
     }
@@ -127,19 +134,19 @@ public class SubmarineNavigation : MonoBehaviour
     public void MoveSubmarine()
     {
         if (!_hasCommand) return;
-        
-        // 1. Tourner à droite / gauche (_thrustInput.x > 0 => tourne à droite)
-        _rb.AddTorque(Vector3.up * (-_thrustInput.x * turnSpeed), ForceMode.Acceleration);
 
-        // 2. Monter / descendre (_thrustInput.y > 0 => monte, < 0 => descend)
+        Vector3 torqueAccel = Vector3.up * (-_thrustInput.x * turnSpeed);
+        _rb.AddTorque(torqueAccel, ForceMode.Acceleration);
+        _tickAngularAccel += torqueAccel;
+
         Vector3 verticalForce = Vector3.up * (_thrustInput.y * speed);
-        
         _rb.AddForce(verticalForce, ForceMode.Acceleration);
+        _tickLinearAccel += verticalForce;
 
-        // 4. Plafonne la vitesse maximale
         if (_rb.linearVelocity.magnitude > speed)
         {
             _rb.linearVelocity = _rb.linearVelocity.normalized * speed;
+            _tickLinearAccel = Vector3.zero;
         }
     }
 
@@ -152,7 +159,7 @@ public class SubmarineNavigation : MonoBehaviour
     {
         Vector3 forwardForce = subOrientation.forward * (_currentThrottle * speed);
         _rb.AddForce(forwardForce, ForceMode.Acceleration);
-
+        _tickLinearAccel += forwardForce;
     }
     
     private void UpdateThrottle()
@@ -300,6 +307,20 @@ public class SubmarineNavigation : MonoBehaviour
         return screenTransform;
     }
     
+    public Vector3 GetPredictedLinearVelocity(float dt)
+    {
+        // Reproduction exacte de l'intégration PhysX (accélération + damping)
+        Vector3 vel = _rb.linearVelocity + _tickLinearAccel * dt;
+        vel *= Mathf.Clamp01(1f - _rb.linearDamping * dt);
+        return vel;
+    }
+    
+    public Vector3 GetPredictedAngularVelocity(float dt)
+    {
+        Vector3 angVel = _rb.angularVelocity + _tickAngularAccel * dt;
+        angVel *= Mathf.Clamp01(1f - _rb.angularDamping * dt);
+        return angVel;
+    }
     
     
 }
