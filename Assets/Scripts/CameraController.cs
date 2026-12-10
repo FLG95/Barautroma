@@ -3,58 +3,68 @@ using UnityEngine.InputSystem;
 
 public class CameraController : MonoBehaviour
 {
-    [SerializeField]
-    private float sensitivity;
+    [SerializeField] private float sensitivity = 0.15f;
 
     public Transform orientation;
     public Transform cameraPosition;
+    [SerializeField] private Transform playerModel; // Glisse PlayerObject (ou un parent visuel) ici
 
     private float _xRotation;
     private float _yRotation;
-    private PlayerMovement player;
-    
-    
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
-    void Start()
+    private PlayerMovement _player;
+
+    public float GetYawRotation() => _yRotation;
+
+    private void Start()
     {
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
-        player = GetComponent<PlayerMovement>();
+        _player = GetComponent<PlayerMovement>();
     }
-    
 
     public void OnLook(InputAction.CallbackContext context)
     {
-        if (player.GetIsPiloting()) return;
-        
-    
+        if (_player != null && _player.GetIsPiloting()) return;
+
         Vector2 input = context.ReadValue<Vector2>();
-    
-        // Track mouse input locally
-        _yRotation += input.x * sensitivity * Time.deltaTime;
-        _xRotation -= input.y * sensitivity * Time.deltaTime;
-    
+
+        _yRotation += input.x * sensitivity * 0.2f;
+        _xRotation -= input.y * sensitivity * 0.2f;
         _xRotation = Mathf.Clamp(_xRotation, -90f, 90f);
-    
-        // If orientation is a child of the submarine, use localRotation or combine it with the parent's rotation.
-        cameraPosition.transform.localRotation = Quaternion.Euler(_xRotation, _yRotation, 0);
-        orientation.localRotation = Quaternion.Euler(0, _yRotation, 0);
+
+        ApplyRotations();
     }
-    
-    
+
+    public void AddExternalYaw(float yawDelta)
+    {
+        _yRotation += yawDelta;
+        ApplyRotations();
+    }
+
+    public void SetLookAngles(float pitchX, float yawY)
+    {
+        _xRotation = Mathf.Clamp(pitchX, -90f, 90f);
+        _yRotation = yawY;
+        ApplyRotations();
+    }
+
+    private void ApplyRotations()
+    {
+        // CameraPos ne tourne que sur X (haut/bas)
+        cameraPosition.localRotation = Quaternion.Euler(_xRotation, 0f, 0f);
+
+        // Orientation et le modèle 3D du joueur tournent sur Y (sans toucher au Rigidbody !)
+        Quaternion yawRot = Quaternion.Euler(0f, _yRotation, 0f);
+       
+        orientation.localRotation = yawRot;
+        playerModel.localRotation = yawRot;
+    }
+
     public void SyncRotationWithCurrentTransform()
     {
-        // Lire la rotation locale de cameraPosition (là où OnLook applique _xRotation et _yRotation)
-        Vector3 currentEuler = cameraPosition.localEulerAngles;
-
-        // Convertit l'angle X de [0, 360] vers [-180, 180]
-        float pitch = currentEuler.x > 180f ? currentEuler.x - 360f : currentEuler.x;
-
+        float pitch = cameraPosition.localEulerAngles.x;
+        if (pitch > 180f) pitch -= 360f;
         _xRotation = Mathf.Clamp(pitch, -90f, 90f);
-        _yRotation = currentEuler.y;
-
-        // Synchroniser aussi orientation immédiatement
-        orientation.localRotation = Quaternion.Euler(0f, _yRotation, 0f);
+        ApplyRotations();
     }
-    
 }

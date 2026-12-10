@@ -75,10 +75,13 @@ public class PlayerMovement : MonoBehaviour
         
     }
 
-    private bool _isSprinting = false;
-    private bool _isSwimming = false;
+    private bool _isSprinting;
+    private bool _isSwimming;
 
     private Vector3 movedirection;
+    private float _pilotingLocalYawOffset;
+    private float _lastSubYaw;
+    private bool _hasLastSubYaw;
     
     [Header("Submarine Piloting")]
     [SerializeField] private SubmarineNavigation activeSubmarine;
@@ -106,53 +109,109 @@ public class PlayerMovement : MonoBehaviour
         
         _cameraController = GetComponent<CameraController>();
         
+        
     }
 
     private void Update()
     {
         if (_isPiloting && _isHoldingNavigate && activeSubmarine != null && mainCamera != null)
         {
+
+
             Ray ray = mainCamera.ScreenPointToRay(_pointerScreenPos);
             activeSubmarine.UpdateScreenInputFromRay(ray, maxRayDistance);
+
         }
         
     }
 
     private void FixedUpdate()
     {
-        _isGrounded = Physics.Raycast(transform.position, Vector3.down, playerHeight * 0.5f+ 0.2f, groundLayerMask);
         
-        
-        if (_isPiloting)
-        {
-            _localVelocity = Vector3.zero;
-            return;
-        }
-
-        if (boardedSubmarine != null && !_isSwimming)
-        {
-            Transform subTransform = boardedSubmarine.GetSubTransform();
-            Rigidbody subRb = boardedSubmarine.GetSubRigidbody();
-
-            // 1. Isole la vitesse actuelle du joueur dans le repère local du sous-marin
-            Vector3 subPointVel = subRb.GetPointVelocity(transform.position);
-            Vector3 worldRelVel = _rb.linearVelocity - subPointVel;
-            _localVelocity = subTransform.InverseTransformDirection(worldRelVel);
-
-            // 2. Applique la marche, la pente, le drag et la vitesse max en local
-            ApplyLocalMovement(subTransform);
-            ApplyLocalDragAndSpeedControl();
-
-            // 3. Reconvertit en vitesse monde + vitesse exacte du sous-marin sous les pieds du joueur
-            _rb.linearVelocity = subPointVel + subTransform.TransformDirection(_localVelocity);
-        }
-        else
-        {
-            MovePlayer();
-            SpeedControl();
-            MovementStateHandler();
-        }
+    if (!_isSwimming)
+    {
+        _isGrounded = Physics.Raycast(_rb.position, Vector3.down, playerHeight * 0.5f + 0.2f, groundLayerMask);
     }
+
+    if (_isPiloting)
+    {
+        _localVelocity = Vector3.zero;
+        _hasLastSubYaw = false;
+
+        if (activeSubmarine != null && activeSubmarine.GetPlayerPos() != null)
+        {
+            Transform helmPos = activeSubmarine.GetPlayerPos();
+            Transform subTransform = activeSubmarine.GetSubTransform();
+            Rigidbody subRb = activeSubmarine.GetSubRigidbody();
+            float dt = Time.fixedDeltaTime;
+
+            // 1. Prédit la rotation finale du sous-marin sur ce pas physique
+            Quaternion currentSubRot = subRb.rotation;
+            Quaternion deltaSubRot = Quaternion.Euler(subRb.angularVelocity * (Mathf.Rad2Deg * dt));
+            Quaternion nextSubRot = deltaSubRot * currentSubRot;
+
+            // 2. Maintient la position physique sur le siège (arc de cercle)
+            Vector3 localHelmOffset = subTransform.InverseTransformPoint(helmPos.position);
+            Vector3 nextPhysHelmPos = (subRb.position + subRb.linearVelocity * dt) + (nextSubRot * localHelmOffset);
+            _rb.linearVelocity = (nextPhysHelmPos - _rb.position) / dt;
+
+            // 3. Fait tourner la caméra et le visuel exactement avec le sous-marin
+            float targetYaw = nextSubRot.eulerAngles.y + _pilotingLocalYawOffset;
+            float yawDelta = Mathf.DeltaAngle(_cameraController.GetYawRotation(), targetYaw);
+            _cameraController.AddExternalYaw(yawDelta);
+        }
+        return;
+    }
+
+    if (boardedSubmarine != null && !_isSwimming)
+    {
+        Rigidbody subRb = boardedSubmarine.GetSubRigidbody();
+        float dt = Time.fixedDeltaTime;
+
+        // 1. Utilise la rotation PHYSIQUE actuelle et prédit la rotation à la fin du pas physique (dt)
+        Quaternion currentSubRot = subRb.rotation;
+        Quaternion deltaSubRot = Quaternion.Euler(subRb.angularVelocity * (Mathf.Rad2Deg * dt));
+        Quaternion nextSubRot = deltaSubRot * currentSubRot;
+
+        // 2. Isole la vitesse locale du joueur dans le repère physique actuel du sous-marin
+        Vector3 subPointVel = subRb.GetPointVelocity(_rb.position);
+        Vector3 worldRelVel = _rb.linearVelocity - subPointVel;
+        _localVelocity = Quaternion.Inverse(currentSubRot) * worldRelVel;
+
+
+        // 3. Applique le déplacement et le freinage en local
+        ApplyLocalMovement(boardedSubmarine.GetSubTransform());
+        ApplyLocalDragAndSpeedControl();
+
+        // 4. Compensation exacte de l'arc de cercle (position future du point sous les pieds du joueur)
+        Vector3 localOffsetFromSub = Quaternion.Inverse(currentSubRot) * (_rb.position - subRb.position);
+        Vector3 currentSubPos = subRb.position + (currentSubRot * localOffsetFromSub);
+        Vector3 nextSubPos = (subRb.position + subRb.linearVelocity * dt) + (nextSubRot * localOffsetFromSub);
+        Vector3 exactSubArcVel = (nextSubPos - currentSubPos) / dt;
+
+        // 5. Reconvertit la vitesse locale avec la rotation finale (nextSubRot)
+        _rb.linearVelocity = exactSubArcVel + (nextSubRot * _localVelocity);
+
+        // 6. Rotation exacte mesurée sur l'angle réel du sous-marin (remplace angularVelocity * dt)
+        float currentSubYaw = nextSubRot.eulerAngles.y;
+        if (!_hasLastSubYaw)
+        {
+            _lastSubYaw = currentSubYaw;
+            _hasLastSubYaw = true;
+        }
+
+        float yawDelta = Mathf.DeltaAngle(_lastSubYaw, currentSubYaw);
+        _lastSubYaw = currentSubYaw;
+        _cameraController.AddExternalYaw(yawDelta);
+    }
+    else
+    {
+        _hasLastSubYaw = false;
+        MovePlayer();
+        SpeedControl();
+        MovementStateHandler();
+    }
+}
     
     private void ApplyLocalMovement(Transform subTransform)
 {
@@ -192,6 +251,10 @@ private void ApplyLocalDragAndSpeedControl()
     {
         Vector2 flatLocalVel = new Vector2(_localVelocity.x, _localVelocity.z);
         flatLocalVel = Vector2.Lerp(flatLocalVel, Vector2.zero, groundDrag * Time.fixedDeltaTime);
+
+        if(_moveInput.sqrMagnitude < 0.01f && flatLocalVel.sqrMagnitude < 0.0025f) 
+            flatLocalVel = Vector2.zero;
+        
         _localVelocity.x = flatLocalVel.x;
         _localVelocity.z = flatLocalVel.y;
     }
@@ -213,7 +276,7 @@ private void ApplyLocalDragAndSpeedControl()
         }
     }
 }
-    
+
     
     public void OnMove(InputAction.CallbackContext context)
     {
@@ -376,7 +439,7 @@ private void ApplyLocalDragAndSpeedControl()
             Transform subTransform = boardedSubmarine.GetSubTransform();
             Rigidbody subRb = boardedSubmarine.GetSubRigidbody();
 
-            Vector3 subPointVel = subRb.GetPointVelocity(transform.position);
+            Vector3 subPointVel = subRb.GetPointVelocity(_rb.position);
             Vector3 localVel = subTransform.InverseTransformDirection(_rb.linearVelocity - subPointVel);
             localVel.y = (jumpForce*0.75f) + (Physics.gravity.y * Time.fixedDeltaTime);
             _rb.linearVelocity = subPointVel + subTransform.TransformDirection(localVel);
@@ -410,7 +473,7 @@ private void ApplyLocalDragAndSpeedControl()
     public bool OnSlope()
     {
         
-        if (Physics.Raycast(transform.position, Vector3.down, out slopeHit, playerHeight * 0.5f + 0.3f))
+        if (Physics.Raycast(_rb.position, Vector3.down, out slopeHit, playerHeight * 0.5f + 0.3f))
         {
             float angle = Vector3.Angle(Vector3.up, slopeHit.normal);
             return angle < maxSlopeAngle && angle != 0;
@@ -493,24 +556,35 @@ private void ApplyLocalDragAndSpeedControl()
         
         if (_isPiloting && submarine != null)
         {
-            // Stopper toute inertie
             _moveInput = Vector2.zero;
-            _rb.linearVelocity = submarine.GetSubRigidbody().GetPointVelocity(transform.position);
-            _rb.angularVelocity = Vector3.zero;
-            
-            // Téléporter exactement sur le point de pilotage (position)
-            _rb.MovePosition(submarine.GetPlayerPos().position);
-            //transform.position = submarine.GetPlayerPos().position;
-            // Synchroniser immédiatement le moteur physique avec la nouvelle position
-            Physics.SyncTransforms();
-            
-            // Look vers screen (rotation de la caméra)
-            float eyeHeight = cameraHeadPos.position.y - transform.position.y;
-            Vector3 futureEyePos = submarine.GetPlayerPos().position + Vector3.up * eyeHeight;
-            Vector3 lookDir = submarine.GetScreenTransform().position - futureEyePos;
-            mainCamera.transform.rotation = Quaternion.LookRotation(lookDir);
+            _localVelocity = Vector3.zero;
 
-            // Déverrouiller la souris
+            Transform helmPos = submarine.GetPlayerPos();
+            Rigidbody subRb = submarine.GetSubRigidbody();
+
+            // 1. Place le joueur sur le siège
+            transform.position = helmPos.position;
+            _rb.position = helmPos.position;
+            _rb.linearVelocity = subRb.GetPointVelocity(helmPos.position);
+            _rb.angularVelocity = Vector3.zero;
+
+            // 2. Calcule la position exacte des yeux à partir de localPosition.y de cameraHeadPos
+            Vector3 futureEyePos = helmPos.position + Vector3.up * cameraHeadPos.localPosition.y;
+            Vector3 lookDir = (submarine.GetScreenTransform().position - futureEyePos).normalized;
+
+            // 3. Calcule le Yaw (horizontal) et le Pitch (vertical X) proprement
+            float targetYaw = Mathf.Atan2(lookDir.x, lookDir.z) * Mathf.Rad2Deg;
+            float horizontalDist = new Vector2(lookDir.x, lookDir.z).magnitude;
+            float targetPitch = -Mathf.Atan2(lookDir.y, horizontalDist) * Mathf.Rad2Deg;
+
+            // 3. Oriente uniquement la caméra et les visuels (pas le Rigidbody)
+            _cameraController.SetLookAngles(targetPitch, targetYaw);
+
+            // Mémorise l'écart d'angle exact entre le joueur et le sous-marin
+            _pilotingLocalYawOffset = Mathf.DeltaAngle(subRb.rotation.eulerAngles.y, targetYaw);
+
+            Physics.SyncTransforms();
+
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
         }else
@@ -536,6 +610,7 @@ private void ApplyLocalDragAndSpeedControl()
     public void SetBoardedSubmarine(SubmarineNavigation sub)
     {
         boardedSubmarine = sub;
+        _hasLastSubYaw = false;
     }
    
 }

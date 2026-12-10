@@ -4,7 +4,7 @@ public class SubmarineNavigation : MonoBehaviour
 {
     [Header("Movement Settings")]
     [SerializeField] private float speed = 10f;
-    [SerializeField] private float turnSpeed = 2f;
+    [SerializeField] private float turnSpeed = 1f;
     [SerializeField] private float deadzoneRadius = 0.05f;
 
     [Header("Visual Feedback (Sur l'écran)")]
@@ -246,13 +246,16 @@ public class SubmarineNavigation : MonoBehaviour
     Vector3 screenRight = Vector3.Cross(screenUp, worldNormal).normalized;
 
     // Récupère la taille réelle de l'écran depuis son BoxCollider
+    Vector3 localRight = screenTransform.InverseTransformDirection(screenRight).normalized;
+    Vector3 localUp = screenTransform.InverseTransformDirection(screenUp).normalized;
+
     float halfWidth = 0.5f;
     float halfHeight = 0.5f;
     if (screenTransform.TryGetComponent(out BoxCollider box))
     {
         Vector3 scaledSize = Vector3.Scale(box.size, screenTransform.lossyScale);
-        halfWidth = Mathf.Max(0.01f, Vector3.Dot(scaledSize * 0.5f, new Vector3(Mathf.Abs(screenRight.x), Mathf.Abs(screenRight.y), Mathf.Abs(screenRight.z))));
-        halfHeight = Mathf.Max(0.01f, Vector3.Dot(scaledSize * 0.5f, new Vector3(Mathf.Abs(screenUp.x), Mathf.Abs(screenUp.y), Mathf.Abs(screenUp.z))));
+        halfWidth = Mathf.Max(0.01f, Vector3.Dot(scaledSize * 0.5f, new Vector3(Mathf.Abs(localRight.x), Mathf.Abs(localRight.y), Mathf.Abs(localRight.z))));
+        halfHeight = Mathf.Max(0.01f, Vector3.Dot(scaledSize * 0.5f, new Vector3(Mathf.Abs(localUp.x), Mathf.Abs(localUp.y), Mathf.Abs(localUp.z))));
     }
 
     float horizontalInput = Vector3.Dot(worldDirection, screenRight) / halfWidth;
