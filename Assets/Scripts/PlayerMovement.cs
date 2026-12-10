@@ -79,10 +79,6 @@ public class PlayerMovement : MonoBehaviour
     private bool _isSwimming;
 
     private Vector3 movedirection;
-    private float _pilotingLocalYawOffset;
-    private float _lastSubYaw;
-    private bool _hasLastSubYaw;
-    
     [Header("Submarine Piloting")]
     [SerializeField] private SubmarineNavigation activeSubmarine;
     [SerializeField] private SubmarineNavigation nearbySubmarine;
@@ -104,9 +100,6 @@ public class PlayerMovement : MonoBehaviour
     private CameraController _cameraController;
     private Vector3 _localVelocity;
     
-    private Vector3 _lastSubVel;
-    private Vector3 _lastSubAngVel;
-    private bool _hasLastSubKinematics;
     
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
@@ -155,7 +148,7 @@ public class PlayerMovement : MonoBehaviour
         float castDistance = (playerHeight * 0.5f) - 0.35f + 0.05f;
         if (!_isSwimming)
         {
-            _isGrounded = Physics.SphereCast(_rb.position, 0.35f, Vector3.down, out _, castDistance, groundLayerMask);
+            _isGrounded = Physics.SphereCast(_rb.position, 0.35f, Vector3.down, out _, castDistance, groundLayerMask, QueryTriggerInteraction.Ignore);
         }
 
         if (_isPiloting)
@@ -210,6 +203,10 @@ public class PlayerMovement : MonoBehaviour
             {
                 _localVelocity.y = 0f;
             }
+            else if (!OnSlope() || _isExitingSlope)
+            {
+                _localVelocity.y += Physics.gravity.y * dt;
+            }
             else if (!OnSlope())
             {
                 _localVelocity.y += Physics.gravity.y * dt;
@@ -226,7 +223,6 @@ public class PlayerMovement : MonoBehaviour
         }
         else
         {
-            _hasLastSubKinematics = false;
             _hasLocalSubPos = false;
             MovePlayer();
             SpeedControl();
@@ -246,13 +242,13 @@ public class PlayerMovement : MonoBehaviour
     Vector3 worldMoveDir = orientation.forward * _moveInput.y + orientation.right * _moveInput.x;
     Vector3 localMoveDir = subTransform.InverseTransformDirection(worldMoveDir).normalized;
 
-    if (OnSlope())
+    if (OnSlope() && !_isExitingSlope)
     {
         Vector3 localSlopeNormal = subTransform.InverseTransformDirection(slopeHit.normal);
         Vector3 slopeMoveDir = Vector3.ProjectOnPlane(localMoveDir, localSlopeNormal).normalized;
         _localVelocity += slopeMoveDir * (_moveSpeed * 20f * Time.fixedDeltaTime);
 
-        if (_localVelocity.y > 0f && !_isExitingSlope)
+        if (_localVelocity.y > 0f)
             _localVelocity.y -= 80f * Time.fixedDeltaTime;
     }
     else if (_isGrounded)
@@ -381,10 +377,10 @@ private void ApplyLocalDragAndSpeedControl()
         //not swimming
         movedirection = orientation.forward * _moveInput.y + orientation.right * _moveInput.x;
         
-        if (OnSlope())
+        if (OnSlope() && !_isExitingSlope)
         {
             _rb.AddForce(Vector3.ProjectOnPlane(movedirection, slopeHit.normal).normalized * (_moveSpeed * 20f), ForceMode.Force);
-            if (_rb.linearVelocity.y > 0)
+            if (_rb.linearVelocity.y > 0f)
             {
                 _rb.AddForce(Vector3.down * 80f, ForceMode.Force);
             }
@@ -489,7 +485,7 @@ private void ApplyLocalDragAndSpeedControl()
     public bool OnSlope()
     {
         
-        if (Physics.Raycast(_rb.position, Vector3.down, out slopeHit, playerHeight * 0.5f + 0.3f, groundLayerMask))        {
+        if (Physics.Raycast(_rb.position, Vector3.down, out slopeHit, playerHeight * 0.5f + 0.3f, groundLayerMask, QueryTriggerInteraction.Ignore))        {
             float angle = Vector3.Angle(Vector3.up, slopeHit.normal);
             return angle < maxSlopeAngle && angle != 0;
         }
@@ -594,9 +590,6 @@ private void ApplyLocalDragAndSpeedControl()
 
             // 3. Oriente uniquement la caméra et les visuels (pas le Rigidbody)
             _cameraController.SetLookAngles(targetPitch, targetYaw);
-
-            // Mémorise l'écart d'angle exact entre le joueur et le sous-marin
-            _pilotingLocalYawOffset = Mathf.DeltaAngle(subRb.rotation.eulerAngles.y, targetYaw);
 
             Physics.SyncTransforms();
 

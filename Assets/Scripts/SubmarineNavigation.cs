@@ -30,7 +30,6 @@ public class SubmarineNavigation : MonoBehaviour
     
     private Transform _subRoot;
     private Rigidbody _rb;
-    private Vector3 _currentVelocity;
 
     private Vector2 _thrustInput;
     private bool _hasCommand;

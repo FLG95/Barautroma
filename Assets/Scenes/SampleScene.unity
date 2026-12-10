@@ -386,9 +386,9 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 414144836}
   serializedVersion: 5
-  m_Mass: 3
+  m_Mass: 5
   m_LinearDamping: 0.3
-  m_AngularDamping: 0.8
+  m_AngularDamping: 1
   m_CenterOfMass: {x: 0, y: 0, z: 0}
   m_InertiaTensor: {x: 1, y: 1, z: 1}
   m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
@@ -778,9 +778,33 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 976660301853978908, guid: 758577facb0bf9346abb49167e41ce0e, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -0.39999962
+      objectReference: {fileID: 0}
+    - target: {fileID: 976660301853978908, guid: 758577facb0bf9346abb49167e41ce0e, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 5874608063367338007, guid: 758577facb0bf9346abb49167e41ce0e, type: 3}
       propertyPath: m_Name
       value: Submarine
+      objectReference: {fileID: 0}
+    - target: {fileID: 6701742491533283029, guid: 758577facb0bf9346abb49167e41ce0e, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0.8
+      objectReference: {fileID: 0}
+    - target: {fileID: 7044221074552093801, guid: 758577facb0bf9346abb49167e41ce0e, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -0.29999924
+      objectReference: {fileID: 0}
+    - target: {fileID: 7044221074552093801, guid: 758577facb0bf9346abb49167e41ce0e, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 7044221074552093801, guid: 758577facb0bf9346abb49167e41ce0e, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0.70000005
       objectReference: {fileID: 0}
     - target: {fileID: 7436717268349132133, guid: 758577facb0bf9346abb49167e41ce0e, type: 3}
       propertyPath: m_Constraints
@@ -790,6 +814,22 @@ PrefabInstance:
       propertyPath: playerCameraPos
       value: 
       objectReference: {fileID: 463456081}
+    - target: {fileID: 7888270283746868652, guid: 758577facb0bf9346abb49167e41ce0e, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -0.29999924
+      objectReference: {fileID: 0}
+    - target: {fileID: 7888270283746868652, guid: 758577facb0bf9346abb49167e41ce0e, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.4000001
+      objectReference: {fileID: 0}
+    - target: {fileID: 7888270283746868652, guid: 758577facb0bf9346abb49167e41ce0e, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0.70000005
+      objectReference: {fileID: 0}
+    - target: {fileID: 8518535302055218760, guid: 758577facb0bf9346abb49167e41ce0e, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 0.8
+      objectReference: {fileID: 0}
     - target: {fileID: 8909256526329478022, guid: 758577facb0bf9346abb49167e41ce0e, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0
@@ -855,6 +895,10 @@ PrefabInstance:
       propertyPath: cameraTransform
       value: 
       objectReference: {fileID: 1869719822}
+    - target: {fileID: 3073691237525957311, guid: 05e9eb1fd7c29554482ba7f33e2a9653, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.6
+      objectReference: {fileID: 0}
     - target: {fileID: 4993013884445791541, guid: 05e9eb1fd7c29554482ba7f33e2a9653, type: 3}
       propertyPath: m_Name
       value: Player
