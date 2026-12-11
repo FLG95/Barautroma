@@ -507,7 +507,8 @@ private void ApplyLocalDragAndSpeedControl()
     {
         if (_isInteracting)
         {
-            transform.SetPositionAndRotation(destination.position, destination.rotation);
+            _rb.position = destination.position;
+            //transform.SetPositionAndRotation(destination.position, destination.rotation);
         }
     }
 

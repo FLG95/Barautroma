@@ -1,6 +1,6 @@
 using UnityEngine;
 
-public class Submarine : MonoBehaviour
+public class SubmarineTrigger : MonoBehaviour
 {
     private Transform subRoot;
     private SubmarineNavigation subNav;
@@ -16,7 +16,7 @@ public class Submarine : MonoBehaviour
         subNav = subRoot.GetComponentInChildren<SubmarineNavigation>();
     }
 
-    private void OnTriggerEnter(Collider other)
+    private void OnTriggerStay(Collider other)
     {
         if (other.CompareTag("Player"))
         {

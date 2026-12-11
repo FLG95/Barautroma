@@ -10,7 +10,7 @@ public class CommandSubmarine : MonoBehaviour
     private void Awake()
     {
         if (_submarine == null)
-            _submarine = transform.parent.GetComponentInChildren<SubmarineNavigation>();
+            _submarine = transform.parent.parent.GetComponentInChildren<SubmarineNavigation>();
     }
     
     private void OnTriggerEnter(Collider other)
