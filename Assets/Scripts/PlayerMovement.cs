@@ -99,6 +99,8 @@ public class PlayerMovement : MonoBehaviour
 
     private CameraController _cameraController;
     private Vector3 _localVelocity;
+    private float _pilotingLocalPitch;
+    private float _pilotingLocalYaw;
     
     
     // Start is called once before the first execution of Update after the MonoBehaviour is created
@@ -122,10 +124,18 @@ public class PlayerMovement : MonoBehaviour
 
         }
 
-        SubmarineNavigation currentSub = _isPiloting ? activeSubmarine : boardedSubmarine;
-        if (currentSub != null && !_isSwimming)
+        //Sync player rot with sub if piloting or with world if not
+        if (_isPiloting && activeSubmarine != null)
         {
-            float visualSubYaw = currentSub.GetSubTransform().eulerAngles.y;
+            _cameraController.SetSeatedInSubmarine(
+                activeSubmarine.GetSubTransform().rotation,
+                _pilotingLocalPitch,
+                _pilotingLocalYaw
+            );
+        }
+        else if (boardedSubmarine != null && !_isSwimming)
+        {
+            float visualSubYaw = boardedSubmarine.GetSubTransform().eulerAngles.y;
             if (!_hasLastVisualSubYaw)
             {
                 _lastVisualSubYaw = visualSubYaw;
@@ -145,8 +155,8 @@ public class PlayerMovement : MonoBehaviour
 
     private void FixedUpdate()
     {
-        float castDistance = (playerHeight * 0.5f) - 0.35f + 0.05f;
-        if (!_isSwimming)
+        float groundMargin = (!_isExitingSlope && _localVelocity.y <= 0f) ? 0.15f : 0.03f;
+        float castDistance = (playerHeight * 0.5f) - 0.35f + groundMargin;        if (!_isSwimming)
         {
             _isGrounded = Physics.SphereCast(_rb.position, 0.35f, Vector3.down, out _, castDistance, groundLayerMask, QueryTriggerInteraction.Ignore);
         }
@@ -169,6 +179,8 @@ public class PlayerMovement : MonoBehaviour
                 Vector3 localHelmOffset = subTransform.InverseTransformPoint(helmPos.position);
                 Vector3 nextPhysHelmPos = (subRb.position + subRb.linearVelocity * dt) + (nextSubRot * localHelmOffset);
                 _rb.linearVelocity = (nextPhysHelmPos - _rb.position) / dt;
+                
+                _rb.MoveRotation(nextSubRot);
             }
 
             return;
@@ -201,7 +213,7 @@ public class PlayerMovement : MonoBehaviour
             // 4. Gravité locale
             if (_isGrounded && _localVelocity.y <= 0f && !_isExitingSlope)
             {
-                _localVelocity.y = 0f;
+                _localVelocity.y = -1.5f;
             }
             else if (!OnSlope() || _isExitingSlope)
             {
@@ -572,35 +584,36 @@ private void ApplyLocalDragAndSpeedControl()
             _localVelocity = Vector3.zero;
 
             Transform helmPos = submarine.GetPlayerPos();
+            Transform subTransform = submarine.GetSubTransform();
             Rigidbody subRb = submarine.GetSubRigidbody();
 
-            // 1. Place le joueur sur le siège
             transform.position = helmPos.position;
             _rb.position = helmPos.position;
             _rb.linearVelocity = subRb.GetPointVelocity(helmPos.position);
             _rb.angularVelocity = Vector3.zero;
 
-            // 2. Calcule la position exacte des yeux à partir de localPosition.y de cameraHeadPos
-            Vector3 futureEyePos = helmPos.position + Vector3.up * cameraHeadPos.localPosition.y;
-            Vector3 lookDir = (submarine.GetScreenTransform().position - futureEyePos).normalized;
+            // Calcule la direction vers l'écran dans le repère LOCAL du sous-marin
+            Vector3 localEyePos = subTransform.InverseTransformPoint(helmPos.position) + Vector3.up * cameraHeadPos.localPosition.y;
+            Vector3 localScreenPos = subTransform.InverseTransformPoint(submarine.GetScreenTransform().position);
+            Vector3 localLookDir = (localScreenPos - localEyePos).normalized;
 
-            // 3. Calcule le Yaw (horizontal) et le Pitch (vertical X) proprement
-            float targetYaw = Mathf.Atan2(lookDir.x, lookDir.z) * Mathf.Rad2Deg;
-            float horizontalDist = new Vector2(lookDir.x, lookDir.z).magnitude;
-            float targetPitch = -Mathf.Atan2(lookDir.y, horizontalDist) * Mathf.Rad2Deg;
+            _pilotingLocalYaw = Mathf.Atan2(localLookDir.x, localLookDir.z) * Mathf.Rad2Deg;
+            float localHorizDist = new Vector2(localLookDir.x, localLookDir.z).magnitude;
+            _pilotingLocalPitch = -Mathf.Atan2(localLookDir.y, localHorizDist) * Mathf.Rad2Deg;
 
-            // 3. Oriente uniquement la caméra et les visuels (pas le Rigidbody)
-            _cameraController.SetLookAngles(targetPitch, targetYaw);
+            _cameraController.SetSeatedInSubmarine(subTransform.rotation, _pilotingLocalPitch, _pilotingLocalYaw);
 
             Physics.SyncTransforms();
-
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
-        }else
+        }
+        else
         {
-            _cameraController.SyncRotationWithCurrentTransform();
-            
-            // Reverrouiller la souris
+            _hasLastVisualSubYaw = false;
+            _rb.rotation = Quaternion.identity;
+            _rb.angularVelocity = Vector3.zero;
+            _cameraController.ExitSeatedMode(true); // Redresse immédiatement le joueur et la caméra à l'horizontale du monde
+
             Cursor.lockState = CursorLockMode.Locked;
             Cursor.visible = false;
         }
