@@ -2,35 +2,17 @@ using UnityEngine;
 
 public class SubmarineTrigger : MonoBehaviour
 {
-    private Transform subRoot;
-    private SubmarineNavigation subNav;
-    private Rigidbody playerRb;
-    private PlayerMovement playerMovement;
-
     private Vector3 lastAppliedSubVelocity;
+    private PlayerMovement playerMovement;
+    private Rigidbody playerRb;
+    private SubmarineNavigation subNav;
+    private Transform subRoot;
 
-    
+
     private void Start()
     {
         subRoot = transform.parent != null ? transform.parent : transform;
         subNav = subRoot.GetComponentInChildren<SubmarineNavigation>();
-    }
-
-    private void OnTriggerStay(Collider other)
-    {
-        if (other.CompareTag("Player"))
-        {
-            if (playerRb == null)
-            {
-                playerRb = other.GetComponent<Rigidbody>();
-                playerMovement = other.GetComponent<PlayerMovement>();
-                lastAppliedSubVelocity = Vector3.zero;
-
-                if (playerMovement != null)
-                    playerMovement.SetBoardedSubmarine(subNav);
-            }
-        }
-
     }
 
     private void OnTriggerExit(Collider other)
@@ -51,6 +33,19 @@ public class SubmarineTrigger : MonoBehaviour
             playerMovement = null;
             lastAppliedSubVelocity = Vector3.zero;
         }
+    }
 
+    private void OnTriggerStay(Collider other)
+    {
+        if (other.CompareTag("Player"))
+            if (playerRb == null)
+            {
+                playerRb = other.GetComponent<Rigidbody>();
+                playerMovement = other.GetComponent<PlayerMovement>();
+                lastAppliedSubVelocity = Vector3.zero;
+
+                if (playerMovement != null)
+                    playerMovement.SetBoardedSubmarine(subNav);
+            }
     }
 }

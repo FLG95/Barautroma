@@ -8,17 +8,15 @@ public class CameraController : MonoBehaviour
     public Transform orientation;
     public Transform cameraPosition;
     [SerializeField] private Transform playerModel;
-    
-    private float _xRotation;
-    private float _yRotation;
     private bool _isSeatedTilted;
-    private Quaternion _seatedSubRotation = Quaternion.identity;
-    private float _seatedLocalPitch;
-    private float _seatedLocalYaw;
 
     private PlayerMovement _player;
+    private float _seatedLocalPitch;
+    private float _seatedLocalYaw;
+    private Quaternion _seatedSubRotation = Quaternion.identity;
 
-    public float GetYawRotation() => _yRotation;
+    private float _xRotation;
+    private float _yRotation;
 
     private void Start()
     {
@@ -27,11 +25,16 @@ public class CameraController : MonoBehaviour
         _player = GetComponent<PlayerMovement>();
     }
 
+    public float GetYawRotation()
+    {
+        return _yRotation;
+    }
+
     public void OnLook(InputAction.CallbackContext context)
     {
         if (_player != null && _player.GetIsPiloting()) return;
-        
-        Vector2 input = context.ReadValue<Vector2>();
+
+        var input = context.ReadValue<Vector2>();
 
         _yRotation += input.x * sensitivity * 0.2f;
         _xRotation -= input.y * sensitivity * 0.2f;
@@ -62,20 +65,18 @@ public class CameraController : MonoBehaviour
     public void ExitSeatedMode()
     {
         // 1. Capture la direction horizontale monde EXACTE avant de redresser le corps
-        Vector3 worldForward = cameraPosition.forward;
-        Vector3 flatForward = Vector3.ProjectOnPlane(worldForward, Vector3.up);
+        var worldForward = cameraPosition.forward;
+        var flatForward = Vector3.ProjectOnPlane(worldForward, Vector3.up);
 
-        float targetWorldYaw = _yRotation;
+        var targetWorldYaw = _yRotation;
         if (flatForward.sqrMagnitude > 0.0001f)
-        {
             targetWorldYaw = Mathf.Atan2(flatForward.x, flatForward.z) * Mathf.Rad2Deg;
-        }
 
         // 2. Utilise DeltaAngle pour garder une continuité propre (jamais de saut de 360°)
         _yRotation = targetWorldYaw;
 
-        float horizDist = new Vector2(worldForward.x, worldForward.z).magnitude;
-        float worldPitch = -Mathf.Atan2(worldForward.y, horizDist) * Mathf.Rad2Deg;
+        var horizDist = new Vector2(worldForward.x, worldForward.z).magnitude;
+        var worldPitch = -Mathf.Atan2(worldForward.y, horizDist) * Mathf.Rad2Deg;
         _xRotation = Mathf.Clamp(worldPitch, -90f, 90f);
 
         _isSeatedTilted = false;
@@ -89,7 +90,7 @@ public class CameraController : MonoBehaviour
         if (_isSeatedTilted)
         {
             // 1. Tout le corps du joueur s'incline exactement comme le sous-marin
-            Quaternion seatedBodyRot = _seatedSubRotation * Quaternion.Euler(0f, _seatedLocalYaw, 0f);
+            var seatedBodyRot = _seatedSubRotation * Quaternion.Euler(0f, _seatedLocalYaw, 0f);
             if (playerModel != null && playerModel != transform)
                 playerModel.rotation = seatedBodyRot;
 
@@ -103,8 +104,8 @@ public class CameraController : MonoBehaviour
         }
 
         // Mode debout : playerModel et orientation sont droits, cameraPosition tourne sur X (pitch) en local
-        Quaternion yawRot = Quaternion.Euler(0f, _yRotation, 0f);
-        Quaternion pitchRot = Quaternion.Euler(_xRotation, 0f, 0f);
+        var yawRot = Quaternion.Euler(0f, _yRotation, 0f);
+        var pitchRot = Quaternion.Euler(_xRotation, 0f, 0f);
 
         if (orientation != null)
             orientation.localRotation = yawRot;
@@ -114,6 +115,4 @@ public class CameraController : MonoBehaviour
 
         cameraPosition.localRotation = pitchRot;
     }
-    
-    
 }

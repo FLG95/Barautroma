@@ -2,66 +2,53 @@ using UnityEngine;
 
 public class SubmarineNavigation : MonoBehaviour
 {
-    [Header("Movement Settings")]
-    [SerializeField] private float horizontalSpeed = 10f;
+    [Header("Movement Settings")] [SerializeField]
+    private float horizontalSpeed = 10f;
+
     [SerializeField] private float verticalSpeed = 5f;
     [SerializeField] private float turnSpeed = 1f;
     [SerializeField] private float deadzoneRadius = 0.05f;
     [SerializeField] private float stabilizedForce = 1f;
 
-    [Header("Visual Feedback (Sur l'écran)")]
-    [SerializeField] private LineRenderer trajectoryLine;
+    [Header("Visual Feedback (Sur l'écran)")] [SerializeField]
+    private LineRenderer trajectoryLine;
+
     [SerializeField] private Transform arrowHead;
     [SerializeField] private float surfaceOffset = 0.02f;
     [SerializeField] private Transform playerPos;
     [SerializeField] private Transform screenTransform;
     [SerializeField] private Transform playerCameraPos;
     [SerializeField] private Transform subOrientation;
-    
-    [Header("Throttle (Manette des gaz)")]
-    [SerializeField] private Transform thrustLever;
-    [SerializeField] private float throttleRate = 0.5f;         // Vitesse de remplissage de la jauge (0.5 = 2s pour aller à 100%)
-    [SerializeField] private float throttleZeroSnapZone = 0.1f; // Zone morte autour de 0 où le levier revient à 0 au relâchement
+
+    [Header("Throttle (Manette des gaz)")] [SerializeField]
+    private Transform thrustLever;
+
+    [SerializeField]
+    private float throttleRate = 0.5f; // Vitesse de remplissage de la jauge (0.5 = 2s pour aller à 100%)
+
+    [SerializeField]
+    private float throttleZeroSnapZone = 0.1f; // Zone morte autour de 0 où le levier revient à 0 au relâchement
+
     [SerializeField] private float maxLeverTravel = 0.2f;
-    
-    
-    private float _forwardInput;     // Entrée brute du joueur (-1, 0, +1)
-    private float _currentThrottle;  // Jauge mémorisée entre -1 (marche arrière max) et +1 (marche avant max)
+    private float _currentThrottle; // Jauge mémorisée entre -1 (marche arrière max) et +1 (marche avant max)
+
+
+    private float _forwardInput; // Entrée brute du joueur (-1, 0, +1)
+    private bool _hasCachedCenter;
+    private bool _hasCommand;
     private Vector3 _initialLeverLocalPos;
-    
-    
+
+    private Vector3 _localCenterFront;
+    private Vector3 _localFaceNormal;
+    private Vector3 _localTargetFront;
+
+
     private Rigidbody _rb;
 
     private Vector2 _thrustInput;
-    private bool _hasCommand;
-
-    private Vector3 _localCenterFront;
-    private Vector3 _localTargetFront;
-    private Vector3 _localFaceNormal;
-    private bool _hasCachedCenter;
-    
-    private Vector3 _tickLinearAccel;
     private Vector3 _tickAngularAccel;
 
-    public Vector3 GetCurrentVelocity()
-    {
-        return _rb.linearVelocity;
-    }
-
-    public float GetCurrentTurnVelocity()
-    {
-        return _rb.angularVelocity.y * Mathf.Rad2Deg;
-    }
-    
-    public Transform GetSubTransform()
-    {
-        return transform;
-    }
-
-    public Rigidbody GetSubRigidbody()
-    {
-        return _rb;
-    }
+    private Vector3 _tickLinearAccel;
 
     private void Awake()
     {
@@ -90,15 +77,31 @@ public class SubmarineNavigation : MonoBehaviour
         CacheAndResetCenter();
     }
 
+    private void FixedUpdate()
+    {
+        _tickLinearAccel = Vector3.zero;
+        _tickAngularAccel = Vector3.zero;
+        MoveSubmarine();
+        MoveForwardSubmarine();
+
+        if (_rb.linearVelocity.magnitude > horizontalSpeed)
+        {
+            _rb.linearVelocity = _rb.linearVelocity.normalized * horizontalSpeed;
+            _tickLinearAccel = Vector3.zero;
+        }
+
+        StabilizeSubmarine();
+    }
+
     private void LateUpdate()
     {
         UpdateThrottle();
         if (!_hasCachedCenter) return;
 
-        Vector3 worldStart = screenTransform.TransformPoint(_localCenterFront);
-        Vector3 worldEnd = _hasCommand ? screenTransform.TransformPoint(_localTargetFront) : worldStart;
-        Vector3 worldNormal = screenTransform.TransformDirection(_localFaceNormal).normalized;
-        
+        var worldStart = screenTransform.TransformPoint(_localCenterFront);
+        var worldEnd = _hasCommand ? screenTransform.TransformPoint(_localTargetFront) : worldStart;
+        var worldNormal = screenTransform.TransformDirection(_localFaceNormal).normalized;
+
 
         //corp de la flèche
         trajectoryLine.SetPosition(0, worldStart);
@@ -106,36 +109,39 @@ public class SubmarineNavigation : MonoBehaviour
         trajectoryLine.transform.rotation = Quaternion.LookRotation(-worldNormal, screenTransform.up);
         trajectoryLine.SetPosition(0, worldStart);
         trajectoryLine.SetPosition(1, worldEnd);
-        
-        
+
+
         //Postion flèche
         arrowHead.position = worldEnd;
-        Vector3 dir = (worldEnd - worldStart).normalized;
-        Vector3 upDir = dir.sqrMagnitude > 0.0001f ? dir : screenTransform.up;
+        var dir = (worldEnd - worldStart).normalized;
+        var upDir = dir.sqrMagnitude > 0.0001f ? dir : screenTransform.up;
         arrowHead.rotation = Quaternion.LookRotation(-worldNormal, upDir) * Quaternion.Euler(0f, 0f, -90f);
-        
-        float arrowRadius = 0.015f; // Ajuste selon la taille de ton arrowHead
-        Vector3 lineEnd = dir.magnitude > arrowRadius ? worldEnd - dir.normalized * arrowRadius : worldStart;
+
+        var arrowRadius = 0.015f; // Ajuste selon la taille de ton arrowHead
+        var lineEnd = dir.magnitude > arrowRadius ? worldEnd - dir.normalized * arrowRadius : worldStart;
 
         trajectoryLine.SetPosition(0, worldStart);
         trajectoryLine.SetPosition(1, lineEnd);
-        
     }
 
-    private void FixedUpdate()
+    public Vector3 GetCurrentVelocity()
     {
-        _tickLinearAccel = Vector3.zero;
-        _tickAngularAccel = Vector3.zero;
-        MoveSubmarine();
-        MoveForwardSubmarine();
-        
-        if (_rb.linearVelocity.magnitude > horizontalSpeed)
-        {
-            _rb.linearVelocity = _rb.linearVelocity.normalized * horizontalSpeed;
-            _tickLinearAccel = Vector3.zero;
-        }
-        StabilizeSubmarine();
+        return _rb.linearVelocity;
+    }
 
+    public float GetCurrentTurnVelocity()
+    {
+        return _rb.angularVelocity.y * Mathf.Rad2Deg;
+    }
+
+    public Transform GetSubTransform()
+    {
+        return transform;
+    }
+
+    public Rigidbody GetSubRigidbody()
+    {
+        return _rb;
     }
 
     public void MoveSubmarine()
@@ -143,23 +149,24 @@ public class SubmarineNavigation : MonoBehaviour
         if (!_hasCommand) return;
 
         // 1. Lacet (Yaw) : tourne à gauche / droite autour de la verticale monde
-        Vector3 yawTorque = Vector3.up * (-_thrustInput.x * turnSpeed);
+        var yawTorque = Vector3.up * (-_thrustInput.x * turnSpeed);
         _rb.AddTorque(yawTorque, ForceMode.Acceleration);
         _tickAngularAccel += yawTorque;
-        
-        Vector3 direction = new Vector3(0,  _thrustInput.y, 0);
-        _rb.AddForce(direction * verticalSpeed, ForceMode.Acceleration);
-        
+
+        // 2. Déplacement vertical pur (monte / descend à plat)
+        var verticalAccel = new Vector3(0f, _thrustInput.y, 0f) * verticalSpeed;
+        _rb.AddForce(verticalAccel, ForceMode.Acceleration);
+        _tickLinearAccel += verticalAccel;
     }
-    
+
     public void StabilizeSubmarine()
     {
-        Vector3 uprightTorque = Vector3.Cross(transform.up, Vector3.up) * stabilizedForce;
+        var uprightTorque = Vector3.Cross(transform.up, Vector3.up) * stabilizedForce;
         _rb.AddTorque(uprightTorque, ForceMode.Acceleration);
         _tickAngularAccel += uprightTorque;
     }
 
-    
+
     public void SetForwardInput(float forwardInput)
     {
         _forwardInput = forwardInput;
@@ -167,11 +174,11 @@ public class SubmarineNavigation : MonoBehaviour
 
     public void MoveForwardSubmarine()
     {
-        Vector3 forwardForce = subOrientation.forward * (_currentThrottle * horizontalSpeed);
+        var forwardForce = subOrientation.forward * (_currentThrottle * horizontalSpeed);
         _rb.AddForce(forwardForce, ForceMode.Acceleration);
         _tickLinearAccel += forwardForce;
     }
-    
+
     private void UpdateThrottle()
     {
         if (Mathf.Abs(_forwardInput) > 0.01f)
@@ -183,9 +190,7 @@ public class SubmarineNavigation : MonoBehaviour
         {
             // On n'appuie pas : si la jauge est dans la zone proche de zéro, elle revient doucement à 0
             if (Mathf.Abs(_currentThrottle) <= throttleZeroSnapZone)
-            {
                 _currentThrottle = Mathf.MoveTowards(_currentThrottle, 0f, throttleRate * Time.deltaTime);
-            }
             // Sinon, _currentThrottle garde sa valeur actuelle (effet manette des gaz !)
         }
 
@@ -195,10 +200,9 @@ public class SubmarineNavigation : MonoBehaviour
 
     public void CacheAndResetCenter()
     {
-
         // 1. Centre réel du collider en espace monde (prend en compte BoxCollider.center)
-        Vector3 worldBoxCenter = screenTransform.position;
-        Vector3 scaledSize = screenTransform.lossyScale;
+        var worldBoxCenter = screenTransform.position;
+        var scaledSize = screenTransform.lossyScale;
 
         if (screenTransform.TryGetComponent(out BoxCollider box))
         {
@@ -207,15 +211,19 @@ public class SubmarineNavigation : MonoBehaviour
         }
 
         // 2. Trouve la face tournée vers le joueur
-        Vector3 referencePos = playerPos != null ? playerPos.position : (worldBoxCenter - screenTransform.forward);
-        Vector3 toPlayer = (referencePos - worldBoxCenter).normalized;
+        var referencePos = playerPos != null ? playerPos.position : worldBoxCenter - screenTransform.forward;
+        var toPlayer = (referencePos - worldBoxCenter).normalized;
 
-        Vector3[] localAxes = { screenTransform.forward, -screenTransform.forward, screenTransform.right, -screenTransform.right, screenTransform.up, -screenTransform.up };
-        Vector3 faceNormal = screenTransform.forward;
-        float bestDot = -1f;
-        foreach (Vector3 axis in localAxes)
+        Vector3[] localAxes =
         {
-            float d = Vector3.Dot(axis, toPlayer);
+            screenTransform.forward, -screenTransform.forward, screenTransform.right, -screenTransform.right,
+            screenTransform.up, -screenTransform.up
+        };
+        var faceNormal = screenTransform.forward;
+        var bestDot = -1f;
+        foreach (var axis in localAxes)
+        {
+            var d = Vector3.Dot(axis, toPlayer);
             if (d > bestDot)
             {
                 bestDot = d;
@@ -224,79 +232,82 @@ public class SubmarineNavigation : MonoBehaviour
         }
 
         // 3. Calcule le point exact devant la face avant (+ surfaceOffset)
-        Vector3 localNorm = screenTransform.InverseTransformDirection(faceNormal);
-        float halfThickness = Mathf.Abs(Vector3.Dot(scaledSize * 0.5f, localNorm));
-        Vector3 worldCenterFront = worldBoxCenter + faceNormal * (halfThickness + surfaceOffset);
+        var localNorm = screenTransform.InverseTransformDirection(faceNormal);
+        var halfThickness = Mathf.Abs(Vector3.Dot(scaledSize * 0.5f, localNorm));
+        var worldCenterFront = worldBoxCenter + faceNormal * (halfThickness + surfaceOffset);
 
         // 4. Stocke en repère local
         _localCenterFront = screenTransform.InverseTransformPoint(worldCenterFront);
         _localTargetFront = _localCenterFront;
         _localFaceNormal = localNorm.normalized;
         _hasCachedCenter = true;
-    } 
-    
+    }
+
     public void UpdateScreenInputFromRay(Ray ray, float maxDistance)
     {
-    if (!_hasCachedCenter) CacheAndResetCenter();
-    if (screenTransform == null) return;
+        if (!_hasCachedCenter) CacheAndResetCenter();
+        if (screenTransform == null) return;
 
-    // 1. Position et normale VISUELLES actuelles de la face de l'écran (interpolées)
-    Vector3 screenCenterWorld = screenTransform.TransformPoint(_localCenterFront);
-    Vector3 worldNormal = screenTransform.TransformDirection(_localFaceNormal).normalized;
+        // 1. Position et normale VISUELLES actuelles de la face de l'écran (interpolées)
+        var screenCenterWorld = screenTransform.TransformPoint(_localCenterFront);
+        var worldNormal = screenTransform.TransformDirection(_localFaceNormal).normalized;
 
-    // 2. Intersection mathématique exacte Rayon <-> Plan de l'écran
-    Plane screenPlane = new Plane(worldNormal, screenCenterWorld);
-    if (!screenPlane.Raycast(ray, out float enterDistance) || enterDistance > maxDistance)
-        return;
+        // 2. Intersection mathématique exacte Rayon <-> Plan de l'écran
+        var screenPlane = new Plane(worldNormal, screenCenterWorld);
+        if (!screenPlane.Raycast(ray, out var enterDistance) || enterDistance > maxDistance)
+            return;
 
-    Vector3 frontHitWorld = ray.GetPoint(enterDistance);
+        var frontHitWorld = ray.GetPoint(enterDistance);
 
-    // 3. Vérifie que le curseur reste dans les limites rectangulaires de l'écran (optionnel : clamp sur les bords)
-    Vector3 localHit = screenTransform.InverseTransformPoint(frontHitWorld);
-    Vector3 deltaFromCenter = localHit - _localCenterFront;
-    Vector3 projectedLocalDelta = Vector3.ProjectOnPlane(deltaFromCenter, _localFaceNormal);
-    Vector3 exactLocalTarget = _localCenterFront + projectedLocalDelta;
+        // 3. Vérifie que le curseur reste dans les limites rectangulaires de l'écran (optionnel : clamp sur les bords)
+        var localHit = screenTransform.InverseTransformPoint(frontHitWorld);
+        var deltaFromCenter = localHit - _localCenterFront;
+        var projectedLocalDelta = Vector3.ProjectOnPlane(deltaFromCenter, _localFaceNormal);
+        var exactLocalTarget = _localCenterFront + projectedLocalDelta;
 
-    Vector3 worldDirection = screenTransform.TransformPoint(exactLocalTarget) - screenCenterWorld;
+        var worldDirection = screenTransform.TransformPoint(exactLocalTarget) - screenCenterWorld;
 
-    Vector3 screenUp = Vector3.ProjectOnPlane(Vector3.up, worldNormal).normalized;
-    Vector3 screenRight = Vector3.Cross(screenUp, worldNormal).normalized;
+        var screenUp = Vector3.ProjectOnPlane(Vector3.up, worldNormal).normalized;
+        var screenRight = Vector3.Cross(screenUp, worldNormal).normalized;
 
-    // Récupère la taille réelle de l'écran depuis son BoxCollider
-    Vector3 localRight = screenTransform.InverseTransformDirection(screenRight).normalized;
-    Vector3 localUp = screenTransform.InverseTransformDirection(screenUp).normalized;
+        // Récupère la taille réelle de l'écran depuis son BoxCollider
+        var localRight = screenTransform.InverseTransformDirection(screenRight).normalized;
+        var localUp = screenTransform.InverseTransformDirection(screenUp).normalized;
 
-    float halfWidth = 0.5f;
-    float halfHeight = 0.5f;
-    if (screenTransform.TryGetComponent(out BoxCollider box))
-    {
-        Vector3 scaledSize = Vector3.Scale(box.size, screenTransform.lossyScale);
-        halfWidth = Mathf.Max(0.01f, Vector3.Dot(scaledSize * 0.5f, new Vector3(Mathf.Abs(localRight.x), Mathf.Abs(localRight.y), Mathf.Abs(localRight.z))));
-        halfHeight = Mathf.Max(0.01f, Vector3.Dot(scaledSize * 0.5f, new Vector3(Mathf.Abs(localUp.x), Mathf.Abs(localUp.y), Mathf.Abs(localUp.z))));
-    }
+        var halfWidth = 0.5f;
+        var halfHeight = 0.5f;
+        if (screenTransform.TryGetComponent(out BoxCollider box))
+        {
+            var scaledSize = Vector3.Scale(box.size, screenTransform.lossyScale);
+            halfWidth = Mathf.Max(0.01f,
+                Vector3.Dot(scaledSize * 0.5f,
+                    new Vector3(Mathf.Abs(localRight.x), Mathf.Abs(localRight.y), Mathf.Abs(localRight.z))));
+            halfHeight = Mathf.Max(0.01f,
+                Vector3.Dot(scaledSize * 0.5f,
+                    new Vector3(Mathf.Abs(localUp.x), Mathf.Abs(localUp.y), Mathf.Abs(localUp.z))));
+        }
 
-    float horizontalInput = Vector3.Dot(worldDirection, screenRight) / halfWidth;
-    float verticalInput = Vector3.Dot(worldDirection, screenUp) / halfHeight;
+        var horizontalInput = Vector3.Dot(worldDirection, screenRight) / halfWidth;
+        var verticalInput = Vector3.Dot(worldDirection, screenUp) / halfHeight;
 
-    // Si on clique complètement en dehors du cadre de l'écran, on ignore
-    if (Mathf.Abs(horizontalInput) > 1.2f || Mathf.Abs(verticalInput) > 1.2f)
-        return;
+        // Si on clique complètement en dehors du cadre de l'écran, on ignore
+        if (Mathf.Abs(horizontalInput) > 1.2f || Mathf.Abs(verticalInput) > 1.2f)
+            return;
 
-    Vector2 normalizedDir = Vector2.ClampMagnitude(new Vector2(horizontalInput, verticalInput), 1f);
+        var normalizedDir = Vector2.ClampMagnitude(new Vector2(horizontalInput, verticalInput), 1f);
 
-    if (normalizedDir.magnitude < deadzoneRadius)
-    {
-        
-        CancelArrow();
-        return;
-    }
+        if (normalizedDir.magnitude < deadzoneRadius)
+        {
+            CancelArrow();
+            return;
+        }
 
-    _thrustInput = normalizedDir;
-    _hasCommand = true;
+        _thrustInput = normalizedDir;
+        _hasCommand = true;
 
-    // 4. Recalcule le point exact clampé dans le cercle de commande, strictement sur le plan de l'écran
-    Vector3 clampedWorldDir = (screenRight * (normalizedDir.x * halfWidth)) + (screenUp * (normalizedDir.y * halfHeight));
-    _localTargetFront = screenTransform.InverseTransformPoint(screenCenterWorld + clampedWorldDir);
+        // 4. Recalcule le point exact clampé dans le cercle de commande, strictement sur le plan de l'écran
+        var clampedWorldDir = screenRight * (normalizedDir.x * halfWidth) + screenUp * (normalizedDir.y * halfHeight);
+        _localTargetFront = screenTransform.InverseTransformPoint(screenCenterWorld + clampedWorldDir);
     }
 
     public void CancelThrottle()
@@ -309,14 +320,13 @@ public class SubmarineNavigation : MonoBehaviour
     {
         _localTargetFront = _localCenterFront;
     }
-    
-    
+
+
     public void CancelNavigation()
     {
         _hasCommand = false;
         CancelArrow();
         CancelThrottle();
-
     }
 
     public Transform GetPlayerPos()
@@ -328,21 +338,25 @@ public class SubmarineNavigation : MonoBehaviour
     {
         return screenTransform;
     }
-    
+
     public Vector3 GetPredictedLinearVelocity(float dt)
     {
-        // Reproduction exacte de l'intégration PhysX (accélération + damping)
         Vector3 vel = _rb.linearVelocity + _tickLinearAccel * dt;
         vel *= Mathf.Clamp01(1f - _rb.linearDamping * dt);
+
+        // Reproduit le plafond de vitesse exact de FixedUpdate()
+        if (vel.magnitude > horizontalSpeed)
+        {
+            vel = vel.normalized * horizontalSpeed;
+        }
+
         return vel;
     }
-    
+
     public Vector3 GetPredictedAngularVelocity(float dt)
     {
-        Vector3 angVel = _rb.angularVelocity + _tickAngularAccel * dt;
+        var angVel = _rb.angularVelocity + _tickAngularAccel * dt;
         angVel *= Mathf.Clamp01(1f - _rb.angularDamping * dt);
         return angVel;
     }
-    
-    
 }

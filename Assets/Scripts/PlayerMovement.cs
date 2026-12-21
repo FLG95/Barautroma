@@ -193,6 +193,7 @@ public class PlayerMovement : MonoBehaviour
             Transform subTransform = boardedSubmarine.GetSubTransform();
             float dt = Time.fixedDeltaTime;
 
+            
             // 1. Vitesses exactes à la fin du pas physique
             Vector3 predictedSubVel = boardedSubmarine.GetPredictedLinearVelocity(dt);
             Vector3 predictedSubAngVel = boardedSubmarine.GetPredictedAngularVelocity(dt);
@@ -207,9 +208,33 @@ public class PlayerMovement : MonoBehaviour
 
             Vector3 currentCenterOfMass = subRb.worldCenterOfMass;
             Vector3 nextCenterOfMass = currentCenterOfMass + predictedSubVel * dt;
+            
+            // 3. Position locale réelle actuelle du joueur dans le repère du sous-marin
+            Vector3 actualLocalPos = Quaternion.Inverse(currentSubRot) * (_rb.position - currentCenterOfMass);
 
-            // 3. Position locale du joueur par rapport au CENTRE DE MASSE physique
-            _localSubPos = Quaternion.Inverse(currentSubRot) * (_rb.position - currentCenterOfMass);
+            if (!_hasLocalSubPos)
+            {
+                _localSubPos = actualLocalPos;
+                _hasLocalSubPos = true;
+            }
+            else
+            {
+                Vector3 drift = actualLocalPos - _localSubPos;
+
+                // Resynchronise Y librement si au sol (le sol porte le joueur)
+                if (_isGrounded && _localVelocity.y <= 0f && !_isExitingSlope)
+                {
+                    _localSubPos.y = actualLocalPos.y;
+                }
+
+                // Ne resynchronise X et Z que lors d'un VRAI choc/mur (écart horizontal > 5 cm)
+                float horizDriftSqr = drift.x * drift.x + drift.z * drift.z;
+                if (horizDriftSqr > 0.0025f)
+                {
+                    _localSubPos.x = actualLocalPos.x;
+                    _localSubPos.z = actualLocalPos.z;
+                }
+            }
 
             // 4. Gravité locale
             if (_isGrounded && _localVelocity.y <= 0f && !_isExitingSlope)
@@ -220,16 +245,12 @@ public class PlayerMovement : MonoBehaviour
             {
                 _localVelocity.y += Physics.gravity.y * dt;
             }
-            else if (!OnSlope())
-            {
-                _localVelocity.y += Physics.gravity.y * dt;
-            }
 
             // 5. Déplacement et freinage local
             ApplyLocalMovement(subTransform);
             ApplyLocalDragAndSpeedControl();
 
-            // 6. Position monde exacte à la fin du pas physique (0 glissement en virage)
+            // 6. Position monde exacte à la fin du pas physique
             _localSubPos += _localVelocity * dt;
             Vector3 targetWorldPos = nextCenterOfMass + (nextSubRot * _localSubPos);
             _rb.linearVelocity = (targetWorldPos - _rb.position) / dt;
