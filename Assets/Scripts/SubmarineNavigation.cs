@@ -7,6 +7,7 @@ public class SubmarineNavigation : MonoBehaviour
     [SerializeField] private float verticalSpeed = 5f;
     [SerializeField] private float turnSpeed = 1f;
     [SerializeField] private float deadzoneRadius = 0.05f;
+    [SerializeField] private float stabilizedForce = 1f;
 
     [Header("Visual Feedback (Sur l'écran)")]
     [SerializeField] private LineRenderer trajectoryLine;
@@ -133,6 +134,8 @@ public class SubmarineNavigation : MonoBehaviour
             _rb.linearVelocity = _rb.linearVelocity.normalized * horizontalSpeed;
             _tickLinearAccel = Vector3.zero;
         }
+        StabilizeSubmarine();
+
     }
 
     public void MoveSubmarine()
@@ -147,6 +150,13 @@ public class SubmarineNavigation : MonoBehaviour
         Vector3 direction = new Vector3(0,  _thrustInput.y, 0);
         _rb.AddForce(direction * verticalSpeed, ForceMode.Acceleration);
         
+    }
+    
+    public void StabilizeSubmarine()
+    {
+        Vector3 uprightTorque = Vector3.Cross(transform.up, Vector3.up) * stabilizedForce;
+        _rb.AddTorque(uprightTorque, ForceMode.Acceleration);
+        _tickAngularAccel += uprightTorque;
     }
 
     

@@ -409,7 +409,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1008071301}
   serializedVersion: 5
-  m_Mass: 1000
+  m_Mass: 5000
   m_LinearDamping: 0
   m_AngularDamping: 0.05
   m_CenterOfMass: {x: 0, y: 0, z: 0}
@@ -515,8 +515,8 @@ Transform:
   m_GameObject: {fileID: 1008071301}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 27.004889, y: 26.7, z: 0.54020023}
-  m_LocalScale: {x: 10, y: 10, z: 10}
+  m_LocalPosition: {x: 10.104888, y: 34.7, z: 0.54020023}
+  m_LocalScale: {x: 5, y: 5, z: 5}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
@@ -763,6 +763,17 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1520887721 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 2818924072291857611, guid: 758577facb0bf9346abb49167e41ce0e, type: 3}
+  m_PrefabInstance: {fileID: 1129816202125695097}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2385616ea1e480543b861f98648ab445, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: '::'
 --- !u!1 &1530791978
 GameObject:
   m_ObjectHideFlags: 0
@@ -1020,9 +1031,17 @@ PrefabInstance:
       propertyPath: stabilizedForce
       value: 1
       objectReference: {fileID: 0}
+    - target: {fileID: 5453743441215562184, guid: 758577facb0bf9346abb49167e41ce0e, type: 3}
+      propertyPath: subNav
+      value: 
+      objectReference: {fileID: 1520887721}
     - target: {fileID: 5874608063367338007, guid: 758577facb0bf9346abb49167e41ce0e, type: 3}
       propertyPath: m_Name
       value: Submarine
+      objectReference: {fileID: 0}
+    - target: {fileID: 6701742491533283029, guid: 758577facb0bf9346abb49167e41ce0e, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 6701742491533283029, guid: 758577facb0bf9346abb49167e41ce0e, type: 3}
       propertyPath: m_LocalPosition.x
@@ -1068,7 +1087,8 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
-    m_RemovedComponents: []
+    m_RemovedComponents:
+    - {fileID: 1835647320419731238, guid: 758577facb0bf9346abb49167e41ce0e, type: 3}
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents:
@@ -1099,6 +1119,10 @@ PrefabInstance:
       propertyPath: cameraTransform
       value: 
       objectReference: {fileID: 1869719822}
+    - target: {fileID: 1709182420290558450, guid: 05e9eb1fd7c29554482ba7f33e2a9653, type: 3}
+      propertyPath: boardedSubmarine
+      value: 
+      objectReference: {fileID: 1520887721}
     - target: {fileID: 4993013884445791541, guid: 05e9eb1fd7c29554482ba7f33e2a9653, type: 3}
       propertyPath: m_Name
       value: Player

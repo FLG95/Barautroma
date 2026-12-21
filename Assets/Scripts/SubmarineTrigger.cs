@@ -30,10 +30,7 @@ public class SubmarineTrigger : MonoBehaviour
                     playerMovement.SetBoardedSubmarine(subNav);
             }
         }
-        else if (other.transform != transform && !other.transform.IsChildOf(subRoot) && (other.attachedRigidbody == null || other.attachedRigidbody.isKinematic))
-        {
-            other.transform.SetParent(subRoot);
-        }
+
     }
 
     private void OnTriggerExit(Collider other)
@@ -54,9 +51,6 @@ public class SubmarineTrigger : MonoBehaviour
             playerMovement = null;
             lastAppliedSubVelocity = Vector3.zero;
         }
-        else if (other.transform.parent == subRoot && !other.attachedRigidbody.isKinematic)
-        {
-            other.transform.SetParent(null);
-        }
+
     }
 }

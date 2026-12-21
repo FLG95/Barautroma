@@ -8,8 +8,7 @@ public class CameraController : MonoBehaviour
     public Transform orientation;
     public Transform cameraPosition;
     [SerializeField] private Transform playerModel;
-
-
+    
     private float _xRotation;
     private float _yRotation;
     private bool _isSeatedTilted;
@@ -31,7 +30,7 @@ public class CameraController : MonoBehaviour
     public void OnLook(InputAction.CallbackContext context)
     {
         if (_player != null && _player.GetIsPiloting()) return;
-
+        
         Vector2 input = context.ReadValue<Vector2>();
 
         _yRotation += input.x * sensitivity * 0.2f;
@@ -60,26 +59,24 @@ public class CameraController : MonoBehaviour
     }
 
     /// Quitte le siège : redresse le joueur à la verticale du monde en gardant son cap horizontal.
-    public void ExitSeatedMode(bool resetPitchToHorizon = true)
+    public void ExitSeatedMode()
     {
-        // Récupère la direction horizontale dans laquelle regardait le joueur assis
+        // 1. Capture la direction horizontale monde EXACTE avant de redresser le corps
         Vector3 worldForward = cameraPosition.forward;
         Vector3 flatForward = Vector3.ProjectOnPlane(worldForward, Vector3.up);
+
+        float targetWorldYaw = _yRotation;
         if (flatForward.sqrMagnitude > 0.0001f)
         {
-            _yRotation = Mathf.Atan2(flatForward.x, flatForward.z) * Mathf.Rad2Deg;
+            targetWorldYaw = Mathf.Atan2(flatForward.x, flatForward.z) * Mathf.Rad2Deg;
         }
 
-        if (resetPitchToHorizon)
-        {
-            _xRotation = 0f;
-        }
-        else
-        {
-            float horizDist = new Vector2(worldForward.x, worldForward.z).magnitude;
-            float worldPitch = -Mathf.Atan2(worldForward.y, horizDist) * Mathf.Rad2Deg;
-            _xRotation = Mathf.Clamp(worldPitch, -90f, 90f);
-        }
+        // 2. Utilise DeltaAngle pour garder une continuité propre (jamais de saut de 360°)
+        _yRotation = targetWorldYaw;
+
+        float horizDist = new Vector2(worldForward.x, worldForward.z).magnitude;
+        float worldPitch = -Mathf.Atan2(worldForward.y, horizDist) * Mathf.Rad2Deg;
+        _xRotation = Mathf.Clamp(worldPitch, -90f, 90f);
 
         _isSeatedTilted = false;
         _seatedSubRotation = Quaternion.identity;

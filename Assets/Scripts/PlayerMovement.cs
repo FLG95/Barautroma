@@ -111,8 +111,9 @@ public class PlayerMovement : MonoBehaviour
         _rb.interpolation = RigidbodyInterpolation.Interpolate;
         
         _cameraController = GetComponent<CameraController>();
-        
-        
+
+
+
     }
 
     private void Update()
@@ -609,10 +610,17 @@ private void ApplyLocalDragAndSpeedControl()
         }
         else
         {
-            _hasLastVisualSubYaw = false;
+            // 1. Redresse la capsule physique à la verticale EN PREMIER
             _rb.rotation = Quaternion.identity;
             _rb.angularVelocity = Vector3.zero;
-            _cameraController.ExitSeatedMode(true); // Redresse immédiatement le joueur et la caméra à l'horizontale du monde
+            transform.rotation = Quaternion.identity;
+
+            // 2. Aligne la caméra et le modèle visuel sur le cap monde actuel sans saut
+            _cameraController.ExitSeatedMode();
+
+            // 3. Synchronise immédiatement _lastVisualSubYaw pour que yawDelta == 0 au prochain Update()
+            _lastVisualSubYaw = boardedSubmarine.GetSubTransform().eulerAngles.y;
+            _hasLastVisualSubYaw = true;
 
             Cursor.lockState = CursorLockMode.Locked;
             Cursor.visible = false;

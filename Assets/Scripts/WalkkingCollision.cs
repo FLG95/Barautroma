@@ -3,6 +3,8 @@ using UnityEngine;
 public class WalkkingCollision : MonoBehaviour
 {
     private BoxCollider boxCollider;
+    [SerializeField] private SubmarineNavigation subNav;
+
 
     void Awake()
     {
@@ -33,6 +35,7 @@ public class WalkkingCollision : MonoBehaviour
             if (player != null)
             {
                 player.SetIsSwimming(false);
+                player.GetComponent<PlayerMovement>().SetBoardedSubmarine(subNav);
             }
         }
     }
