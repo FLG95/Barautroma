@@ -582,7 +582,7 @@ private void ApplyLocalDragAndSpeedControl()
         {
             _moveInput = Vector2.zero;
             _localVelocity = Vector3.zero;
-
+            
             Transform helmPos = submarine.GetPlayerPos();
             Transform subTransform = submarine.GetSubTransform();
             Rigidbody subRb = submarine.GetSubRigidbody();

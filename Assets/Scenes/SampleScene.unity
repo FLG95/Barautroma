@@ -119,6 +119,24 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
+--- !u!1 &57681186 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 2126954125446416804, guid: 758577facb0bf9346abb49167e41ce0e, type: 3}
+  m_PrefabInstance: {fileID: 1129816202125695097}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &57681188
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 57681186}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 61a510c064b3a40409161e7fc5f1e7a9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: '::'
+  _physicsMaterial: {fileID: 13400000, guid: a4a5cf67358aeb64e891dce37843cb02, type: 2}
 --- !u!1 &158701220
 GameObject:
   m_ObjectHideFlags: 0
@@ -503,6 +521,24 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1273987899 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 5302036487164023373, guid: 758577facb0bf9346abb49167e41ce0e, type: 3}
+  m_PrefabInstance: {fileID: 1129816202125695097}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &1273987901
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1273987899}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 61a510c064b3a40409161e7fc5f1e7a9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AppliedPhysicsMaterial
+  _physicsMaterial: {fileID: 13400000, guid: a4a5cf67358aeb64e891dce37843cb02, type: 2}
 --- !u!1 &1312373818
 GameObject:
   m_ObjectHideFlags: 0
@@ -980,9 +1016,17 @@ PrefabInstance:
       propertyPath: playerCameraPos
       value: 
       objectReference: {fileID: 463456081}
+    - target: {fileID: 2818924072291857611, guid: 758577facb0bf9346abb49167e41ce0e, type: 3}
+      propertyPath: stabilizedForce
+      value: 2
+      objectReference: {fileID: 0}
     - target: {fileID: 5874608063367338007, guid: 758577facb0bf9346abb49167e41ce0e, type: 3}
       propertyPath: m_Name
       value: Submarine
+      objectReference: {fileID: 0}
+    - target: {fileID: 6701742491533283029, guid: 758577facb0bf9346abb49167e41ce0e, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 8909256526329478022, guid: 758577facb0bf9346abb49167e41ce0e, type: 3}
       propertyPath: m_LocalPosition.x
@@ -1027,7 +1071,13 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 2126954125446416804, guid: 758577facb0bf9346abb49167e41ce0e, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 57681188}
+    - targetCorrespondingSourceObject: {fileID: 5302036487164023373, guid: 758577facb0bf9346abb49167e41ce0e, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1273987901}
   m_SourcePrefab: {fileID: 100100000, guid: 758577facb0bf9346abb49167e41ce0e, type: 3}
 --- !u!1001 &3312232917173619171
 PrefabInstance:
