@@ -1018,7 +1018,7 @@ PrefabInstance:
       objectReference: {fileID: 463456081}
     - target: {fileID: 2818924072291857611, guid: 758577facb0bf9346abb49167e41ce0e, type: 3}
       propertyPath: stabilizedForce
-      value: 2
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 5874608063367338007, guid: 758577facb0bf9346abb49167e41ce0e, type: 3}
       propertyPath: m_Name

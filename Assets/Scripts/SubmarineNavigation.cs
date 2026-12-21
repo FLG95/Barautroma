@@ -3,9 +3,9 @@ using UnityEngine;
 public class SubmarineNavigation : MonoBehaviour
 {
     [Header("Movement Settings")]
-    [SerializeField] private float speed = 10f;
+    [SerializeField] private float horizontalSpeed = 10f;
+    [SerializeField] private float verticalSpeed = 5f;
     [SerializeField] private float turnSpeed = 1f;
-    [SerializeField] private float stabilizedForce = 1f;
     [SerializeField] private float deadzoneRadius = 0.05f;
 
     [Header("Visual Feedback (Sur l'écran)")]
@@ -17,12 +17,12 @@ public class SubmarineNavigation : MonoBehaviour
     [SerializeField] private Transform playerCameraPos;
     [SerializeField] private Transform subOrientation;
     
-    
     [Header("Throttle (Manette des gaz)")]
     [SerializeField] private Transform thrustLever;
     [SerializeField] private float throttleRate = 0.5f;         // Vitesse de remplissage de la jauge (0.5 = 2s pour aller à 100%)
     [SerializeField] private float throttleZeroSnapZone = 0.1f; // Zone morte autour de 0 où le levier revient à 0 au relâchement
     [SerializeField] private float maxLeverTravel = 0.2f;
+    
     
     private float _forwardInput;     // Entrée brute du joueur (-1, 0, +1)
     private float _currentThrottle;  // Jauge mémorisée entre -1 (marche arrière max) et +1 (marche avant max)
@@ -127,11 +127,10 @@ public class SubmarineNavigation : MonoBehaviour
         _tickAngularAccel = Vector3.zero;
         MoveSubmarine();
         MoveForwardSubmarine();
-        StabilizeSubmarine();
         
-        if (_rb.linearVelocity.magnitude > speed)
+        if (_rb.linearVelocity.magnitude > horizontalSpeed)
         {
-            _rb.linearVelocity = _rb.linearVelocity.normalized * speed;
+            _rb.linearVelocity = _rb.linearVelocity.normalized * horizontalSpeed;
             _tickLinearAccel = Vector3.zero;
         }
     }
@@ -144,23 +143,13 @@ public class SubmarineNavigation : MonoBehaviour
         Vector3 yawTorque = Vector3.up * (-_thrustInput.x * turnSpeed);
         _rb.AddTorque(yawTorque, ForceMode.Acceleration);
         _tickAngularAccel += yawTorque;
-
-        // 2. Tangage (Pitch) : pique du nez / cabre autour de l'axe latéral LOCAL du sous-marin
-        // (Remplace -subOrientation.right par -subOrientation.forward si l'avant de ton mesh est sur +X)
-        Vector3 pitchAxis = -subOrientation.right;
-        Vector3 pitchTorque = pitchAxis * (_thrustInput.y * turnSpeed);
-        _rb.AddTorque(pitchTorque, ForceMode.Acceleration);
-        _tickAngularAccel += pitchTorque;
-    }
-
-    public void StabilizeSubmarine()
-    {
-        Vector3 uprightTorque = Vector3.Cross(transform.up, Vector3.up) * stabilizedForce;
-        _rb.AddTorque(uprightTorque, ForceMode.Acceleration);
-        _tickAngularAccel += uprightTorque;
+        
+        Vector3 direction = new Vector3(0,  _thrustInput.y, 0);
+        _rb.AddForce(direction * verticalSpeed, ForceMode.Acceleration);
         
     }
 
+    
     public void SetForwardInput(float forwardInput)
     {
         _forwardInput = forwardInput;
@@ -168,7 +157,7 @@ public class SubmarineNavigation : MonoBehaviour
 
     public void MoveForwardSubmarine()
     {
-        Vector3 forwardForce = subOrientation.forward * (_currentThrottle * speed);
+        Vector3 forwardForce = subOrientation.forward * (_currentThrottle * horizontalSpeed);
         _rb.AddForce(forwardForce, ForceMode.Acceleration);
         _tickLinearAccel += forwardForce;
     }
