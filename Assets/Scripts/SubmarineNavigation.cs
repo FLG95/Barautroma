@@ -233,10 +233,10 @@ public class SubmarineNavigation : MonoBehaviour
         _localTargetFront = _localCenterFront;
         _localFaceNormal = localNorm.normalized;
         _hasCachedCenter = true;
-    }
+    } 
     
     public void UpdateScreenInputFromRay(Ray ray, float maxDistance)
-{
+    {
     if (!_hasCachedCenter) CacheAndResetCenter();
     if (screenTransform == null) return;
 
@@ -286,7 +286,8 @@ public class SubmarineNavigation : MonoBehaviour
 
     if (normalizedDir.magnitude < deadzoneRadius)
     {
-        CancelNavigation();
+        
+        CancelArrow();
         return;
     }
 
@@ -296,15 +297,26 @@ public class SubmarineNavigation : MonoBehaviour
     // 4. Recalcule le point exact clampé dans le cercle de commande, strictement sur le plan de l'écran
     Vector3 clampedWorldDir = (screenRight * (normalizedDir.x * halfWidth)) + (screenUp * (normalizedDir.y * halfHeight));
     _localTargetFront = screenTransform.InverseTransformPoint(screenCenterWorld + clampedWorldDir);
-}
+    }
+
+    public void CancelThrottle()
+    {
+        _thrustInput = Vector2.zero;
+        _currentThrottle = 0f;
+    }
+
+    public void CancelArrow()
+    {
+        _localTargetFront = _localCenterFront;
+    }
     
     
     public void CancelNavigation()
     {
         _hasCommand = false;
-        _thrustInput = Vector2.zero;
-        _currentThrottle = 0f;
-        _localTargetFront = _localCenterFront;
+        CancelArrow();
+        CancelThrottle();
+
     }
 
     public Transform GetPlayerPos()
