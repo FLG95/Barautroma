@@ -1,4 +1,5 @@
 using NUnit.Framework.Internal.Filters;
+using Unity.Collections;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -6,52 +7,38 @@ using UnityEngine.InputSystem;
 public class PlayerMovement : MonoBehaviour
 {
     
-    [SerializeField]
-    private float walkspeed = 5f;
+    [SerializeField] private float walkspeed = 5f;
     
-    [SerializeField]
-    private float runspeed = 7f;
+    [SerializeField] private float runspeed = 7f;
     
     private float _moveSpeed = 5f;
     
-    [SerializeField]
-    private float swimSpeed = 2f;
+    [SerializeField] private float swimSpeed = 2f;
     
-    [SerializeField]
-    private float swimSprintSpeed = 3f;
+    [SerializeField] private float swimSprintSpeed = 3f;
     
-    [SerializeField] 
-    private float jumpForce = 5f;
+    [SerializeField] private float jumpForce = 5f;
 
-    [SerializeField]
-    private float jumpCooldown = 0.25f;
+    [SerializeField] private float jumpCooldown = 0.25f;
     
-    [SerializeField]
-    private float airMultiplier = 0.4f;
+    [SerializeField] private float airMultiplier = 0.4f;
     
-    [SerializeField]
-    private float groundDrag = 5f;
+    [SerializeField] private float groundDrag = 5f;
     
-    [SerializeField]
-    private float waterDrag = 3f;
+    [SerializeField] private float waterDrag = 3f;
     
-    [SerializeField]
-    private float maxSlopeAngle = 45f;
+    [SerializeField] private float maxSlopeAngle = 45f;
 
     private RaycastHit slopeHit;
     
-    [SerializeField]
-    private float playerHeight = 2f;
+    [SerializeField] private float playerHeight = 2f;
     
     
-    [SerializeField]
-    private Transform cameraTransform;
+    [SerializeField] private Transform cameraTransform;
 
-    [SerializeField]
-    private Transform orientation;
+    [SerializeField] private Transform orientation;
     
-    [SerializeField]
-    private LayerMask groundLayerMask;
+    [SerializeField] private LayerMask groundLayerMask;
     
     private Rigidbody _rb;
 
@@ -101,7 +88,8 @@ public class PlayerMovement : MonoBehaviour
     private Vector3 _localVelocity;
     private float _pilotingLocalPitch;
     private float _pilotingLocalYaw;
-    
+
+    private UnderwaterEnvironmentController _underwaterEnvironmentController;
     
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
@@ -111,6 +99,7 @@ public class PlayerMovement : MonoBehaviour
         _rb.interpolation = RigidbodyInterpolation.Interpolate;
         
         _cameraController = GetComponent<CameraController>();
+        _underwaterEnvironmentController = GetComponent<UnderwaterEnvironmentController>();
 
 
 
@@ -118,6 +107,15 @@ public class PlayerMovement : MonoBehaviour
 
     private void Update()
     {
+        if (boardedSubmarine == null)
+        {
+            _underwaterEnvironmentController.SetIsInsideSubmarine(false);
+        }
+        else
+        {
+            _underwaterEnvironmentController.SetIsInsideSubmarine(true);
+        }
+        
         if (_isPiloting && _isHoldingNavigate && activeSubmarine != null && mainCamera != null)
         {
             Ray ray = mainCamera.ScreenPointToRay(_pointerScreenPos);
