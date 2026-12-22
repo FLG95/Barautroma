@@ -101,7 +101,7 @@ Material:
     - _FoamDistance: 0.18
     - _FoamSpeed: 2
     - _FoamThickness: 0.08
-    - _FogDensity: 0.1
+    - _FogDensity: 0.2
     - _GlossMapScale: 0
     - _Glossiness: 0
     - _GlossyReflections: 0

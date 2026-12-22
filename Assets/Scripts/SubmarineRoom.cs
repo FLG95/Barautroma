@@ -122,5 +122,17 @@ public class SubmarineRoom : MonoBehaviour
     {
         waterPlane = plane;
         fullLocalY = maxYMarker;
+
+        if (waterPlane != null)
+        {
+            emptyLocalY = waterPlane.localPosition.y;
+        }
+
+        if (waterPlane != null && fullLocalY != null)
+        {
+            maxHeight = waterPlane.parent != null
+                ? waterPlane.parent.InverseTransformPoint(fullLocalY.position).y
+                : fullLocalY.position.y;
+        }
     }
 }

@@ -32,6 +32,7 @@ public class RoofHeightManager : MonoBehaviour
 
     public void CaptureRoofOnce()
     {
+        AutoFillRoofRenderers();
         if (cam == null || roofHeightRT == null || captureMaterial == null || submarineRoot == null)
         {
             Debug.LogError("Il manque une référence dans RoofHeightManager !");
@@ -84,5 +85,30 @@ public class RoofHeightManager : MonoBehaviour
         Matrix4x4 vp = GL.GetGPUProjectionMatrix(cam.projectionMatrix, true) * cam.worldToCameraMatrix;
         waterMaterial.SetMatrix("_RoofCamVP", vp);
         waterMaterial.SetMatrix("_SubWorldToLocal", submarineRoot.worldToLocalMatrix);
+    }
+    
+    [ContextMenu("Auto-remplir Roof Renderers depuis Merged_Structure")]
+    public void AutoFillRoofRenderers()
+    {
+        Transform mergedRoot = submarineRoot.Find("Compartments/Merged_Structure");
+        if (mergedRoot == null)
+        {
+            Debug.LogWarning("Merged_Structure introuvable !");
+            return;
+        }
+
+        List<MeshRenderer> found = new List<MeshRenderer>();
+        foreach (Transform seg in mergedRoot)
+        {
+            // On ne prend que les segments de toit/plafond (ceux qui donnent sur l'océan ou les dalles)
+            if (seg.name.StartsWith("Hull_FloorOrRoof"))
+            {
+                MeshRenderer mr = seg.GetComponentInChildren<MeshRenderer>();
+                if (mr != null) found.Add(mr);
+            }
+        }
+
+        roofRenderers = found.ToArray();
+        Debug.Log($"[RoofHeightManager] {roofRenderers.Length} renderers trouvés automatiquement.");
     }
 }

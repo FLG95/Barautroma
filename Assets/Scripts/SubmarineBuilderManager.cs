@@ -134,7 +134,9 @@ public class SubmarineBuilderManager : MonoBehaviour
     {
         string prefix = isShared
             ? (refFace.isFloorOrCeiling ? "SharedFloor" : "SharedWall")
-            : (refFace.type == SubmarineRoomBuilder.WallType.ExteriorHull ? "Hull" : "Wall");
+            : (refFace.type == SubmarineRoomBuilder.WallType.ExteriorHull
+                ? (refFace.isFloorOrCeiling ? "Hull_FloorOrRoof" : "Hull_Wall")
+                : "Wall");
 
         GameObject go = new GameObject(prefix);
         go.layer = LayerMask.NameToLayer("Submarine");

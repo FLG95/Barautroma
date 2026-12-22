@@ -12,7 +12,6 @@ public class Ladder : MonoBehaviour
     {
         if (other.gameObject.CompareTag("Player"))
         {
-            Debug.Log(other.gameObject.name);
             var player = other.gameObject.GetComponent<PlayerMovement>();
             if (player != null)
             {

@@ -89,6 +89,9 @@ public class SubmarineRoomBuilder : MonoBehaviour
         if (roomScript != null)
         {
             roomScript.SetWaterReferences(waterPlane, fullY);
+#if UNITY_EDITOR
+            UnityEditor.EditorUtility.SetDirty(roomScript);
+#endif
         }
     }
 
@@ -98,11 +101,21 @@ public class SubmarineRoomBuilder : MonoBehaviour
         DestroyChildIfExists("WaterPlane");
         DestroyChildIfExists("FullLocalY");
 
+        if (roomScript == null) roomScript = GetComponent<SubmarineRoom>();
+        if (roomScript != null)
+        {
+            roomScript.SetWaterReferences(null, null);
+#if UNITY_EDITOR
+            UnityEditor.EditorUtility.SetDirty(roomScript);
+#endif
+        }
+
         if (TryGetComponent<BoxCollider>(out var roomTrigger))
         {
             DestroyImmediate(roomTrigger);
-        }
+        } 
     }
+    
 
     private void DestroyChildIfExists(string childName)
     {

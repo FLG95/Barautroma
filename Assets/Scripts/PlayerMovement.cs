@@ -617,10 +617,9 @@ public class PlayerMovement : MonoBehaviour
     {
         if (!context.performed || boardedSubmarine == null) return;
 
-        SubmarineRoom subFlooding = boardedSubmarine.GetComponent<SubmarineRoom>();
-        if (subFlooding == null) return;
+        if (_currentRoom == null) return;
 
-        subFlooding.SetIsFlooding(!subFlooding.GetIsFlooding());
+        _currentRoom.SetIsFlooding(!_currentRoom.GetIsFlooding());
     }
 
     // Call this when interacting with the submarine's helm/console
