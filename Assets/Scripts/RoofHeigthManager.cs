@@ -73,6 +73,8 @@ public class RoofHeightManager : MonoBehaviour
             roofRenderers[i].sharedMaterials = originalMaterials[i];
         }
 
+        // On lie la texture APRÈS le rendu
+        Shader.SetGlobalTexture("_RoofHeightMap", roofHeightRT);
         if (waterMaterial != null)
             waterMaterial.SetTexture("_RoofHeightMap", roofHeightRT);
 
@@ -81,10 +83,10 @@ public class RoofHeightManager : MonoBehaviour
     
     void UpdateMatrices()
     {
-        if (cam == null || waterMaterial == null || submarineRoot == null) return;
-        Matrix4x4 vp = GL.GetGPUProjectionMatrix(cam.projectionMatrix, true) * cam.worldToCameraMatrix;
-        waterMaterial.SetMatrix("_RoofCamVP", vp);
-        waterMaterial.SetMatrix("_SubWorldToLocal", submarineRoot.worldToLocalMatrix);
+        if (cam == null || submarineRoot == null) return;
+        Matrix4x4 vp = GL.GetGPUProjectionMatrix(cam.projectionMatrix, false) * cam.worldToCameraMatrix;
+        Shader.SetGlobalMatrix("_RoofCamVP", vp);
+        Shader.SetGlobalMatrix("_SubWorldToLocal", submarineRoot.worldToLocalMatrix);
     }
     
     [ContextMenu("Auto-remplir Roof Renderers depuis Merged_Structure")]
@@ -101,7 +103,7 @@ public class RoofHeightManager : MonoBehaviour
         foreach (Transform seg in mergedRoot)
         {
             // On ne prend que les segments de toit/plafond (ceux qui donnent sur l'océan ou les dalles)
-            if (seg.name.StartsWith("Hull_FloorOrRoof"))
+            if (seg.name.StartsWith("Hull_Roof"))
             {
                 MeshRenderer mr = seg.GetComponentInChildren<MeshRenderer>();
                 if (mr != null) found.Add(mr);
