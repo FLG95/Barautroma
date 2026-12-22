@@ -104,6 +104,7 @@ GameObject:
   - component: {fileID: 4089626978661557982}
   - component: {fileID: 1709182420290558450}
   - component: {fileID: 361935846296163939}
+  - component: {fileID: 2541572258547909668}
   m_Layer: 6
   m_Name: Player
   m_TagString: Player
@@ -364,14 +365,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fb9950dbc0bdee148b1b0607725ae6ad, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerMovement
-  walkspeed: 7
-  runspeed: 10
+  walkspeed: 5
+  runspeed: 8
   swimSpeed: 2
   swimSprintSpeed: 3
   jumpForce: 5
   jumpCooldown: 0.25
   airMultiplier: 0.4
-  groundDrag: 7
+  groundDrag: 8
   waterDrag: 10
   maxSlopeAngle: 40
   playerHeight: 2
@@ -404,7 +405,24 @@ MonoBehaviour:
   orientation: {fileID: 8257297951092315395}
   cameraPosition: {fileID: 0}
   playerModel: {fileID: 1866766882631744766}
-  CameraPos: {fileID: 0}
+--- !u!114 &2541572258547909668
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4993013884445791541}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 18b7fb21449cfac4298b4157bce4f3c2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: '::'
+  fogOverlay: {fileID: 0}
+  underwaterVolume: {fileID: 0}
+  cameraTransform: {fileID: 3073691237525957311}
+  isInsideSubmarine: 1
+  useOceanSurfaceY: 0
+  oceanSurfaceY: 0
 --- !u!1 &5848080783023808775
 GameObject:
   m_ObjectHideFlags: 0

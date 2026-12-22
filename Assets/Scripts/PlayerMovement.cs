@@ -6,33 +6,23 @@ using UnityEngine.InputSystem;
 [RequireComponent(typeof(Rigidbody))]
 public class PlayerMovement : MonoBehaviour
 {
-    
+    [Header("Player Movement")]
     [SerializeField] private float walkspeed = 5f;
-    
     [SerializeField] private float runspeed = 7f;
-    
-    private float _moveSpeed = 5f;
-    
     [SerializeField] private float swimSpeed = 2f;
-    
     [SerializeField] private float swimSprintSpeed = 3f;
-    
     [SerializeField] private float jumpForce = 5f;
-
     [SerializeField] private float jumpCooldown = 0.25f;
-    
     [SerializeField] private float airMultiplier = 0.4f;
-    
     [SerializeField] private float groundDrag = 5f;
-    
     [SerializeField] private float waterDrag = 3f;
-    
     [SerializeField] private float maxSlopeAngle = 45f;
 
+    private float _moveSpeed = 5f;
+    
     private RaycastHit slopeHit;
     
     [SerializeField] private float playerHeight = 2f;
-    
     
     [SerializeField] private Transform cameraTransform;
 
@@ -100,8 +90,6 @@ public class PlayerMovement : MonoBehaviour
         
         _cameraController = GetComponent<CameraController>();
         _underwaterEnvironmentController = GetComponent<UnderwaterEnvironmentController>();
-
-
 
     }
 
@@ -185,6 +173,16 @@ public class PlayerMovement : MonoBehaviour
             return;
         }
 
+        if (boardedSubmarine != null)
+        {
+            _isSwimming = IsFlooded();
+            if (!_isSwimming)
+            {
+                _isSwimmingUp = false;
+                _isSwimmingDown = false;
+            }
+        }
+        
         if (boardedSubmarine != null && !_isSwimming)
         {
             Rigidbody subRb = boardedSubmarine.GetSubRigidbody();
@@ -539,6 +537,7 @@ private void ApplyLocalDragAndSpeedControl()
     {
         if (_isInteracting)
         {
+            _isInteracting = false;
             _rb.position = destination.position;
             //transform.SetPositionAndRotation(destination.position, destination.rotation);
         }
@@ -559,6 +558,13 @@ private void ApplyLocalDragAndSpeedControl()
             {
                 TogglePiloting(nearbySubmarine);
             }
+            else
+            {
+                _isInteracting = true;
+            }
+        }else if (context.canceled)
+        {
+            _isInteracting = false;
         }
     }
     
@@ -587,6 +593,16 @@ private void ApplyLocalDragAndSpeedControl()
         {
             activeSubmarine.CancelNavigation();
         }
+    }
+
+    public void OnFloodingSubmarine(InputAction.CallbackContext context)
+    {
+        if (!context.performed || boardedSubmarine == null) return;
+
+        SubmarineFlooding subFlooding = boardedSubmarine.GetComponent<SubmarineFlooding>();
+        if (subFlooding == null) return;
+
+        subFlooding.SetIsFlooding(!subFlooding.GetIsFlooding());
     }
 
     // Call this when interacting with the submarine's helm/console
@@ -666,6 +682,24 @@ private void ApplyLocalDragAndSpeedControl()
         boardedSubmarine = sub;
         _hasLocalSubPos = false;
         _hasLastVisualSubYaw = false;
+    }
+    
+    private bool IsFlooded()
+    {
+        // Si le joueur est dehors (dans l'océan), il nage tout le temps
+        if (boardedSubmarine == null) return true;
+
+        SubmarineFlooding subFlooding = boardedSubmarine.GetComponent<SubmarineFlooding>();
+        if (subFlooding != null && subFlooding.floodLevel > 0.001f)
+        {
+            float waterY = subFlooding.GetWaterWorldY();
+            // Puisque ton pivot est au centre de la capsule (vu dans ton SphereCast) :
+            float playerMiddleY = transform.position.y;
+
+            return waterY >= playerMiddleY;
+        }
+
+        return false;
     }
    
 }
