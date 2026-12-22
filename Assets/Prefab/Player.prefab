@@ -348,6 +348,22 @@ MonoBehaviour:
         m_CallState: 2
     m_ActionId: 5c31363e-c6fa-4fef-bed3-75b9120470ab
     m_ActionName: 'Player/MousePosition[/Mouse/position]'
+  - m_PersistentCalls:
+      m_Calls:
+      - m_Target: {fileID: 1709182420290558450}
+        m_TargetAssemblyTypeName: PlayerMovement, Assembly-CSharp
+        m_MethodName: OnFloodingSubmarine
+        m_Mode: 0
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
+    m_ActionId: eb1e3afd-e1dd-4e28-bb8c-d6b6ea31c3a0
+    m_ActionName: 'Player/FloodSubmarine[/Keyboard/f]'
   m_NeverAutoSwitchControlSchemes: 0
   m_DefaultControlScheme: 
   m_DefaultActionMap: Player
@@ -420,6 +436,7 @@ MonoBehaviour:
   fogOverlay: {fileID: 0}
   underwaterVolume: {fileID: 0}
   cameraTransform: {fileID: 3073691237525957311}
+  submarineFlooding: {fileID: 0}
   isInsideSubmarine: 1
   useOceanSurfaceY: 0
   oceanSurfaceY: 0
