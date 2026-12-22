@@ -95,6 +95,8 @@ Shader "Custom/RisingInteriorWater"
 
             half4 frag(Varyings IN) : SV_Target
             {
+                
+                
                 // --- 1. COUPURE PAR LE TOIT (fonctionne sur tous les axes) ---
                 float4 roofClip = mul(_RoofCamVP, float4(IN.positionWS, 1.0));
                 float2 roofUV = (roofClip.xy / roofClip.w) * 0.5 + 0.5;
@@ -105,7 +107,8 @@ Shader "Custom/RisingInteriorWater"
 
                 float roofLocalY = SAMPLE_TEXTURE2D(_RoofHeightMap, sampler_RoofHeightMap, roofUV).r;
                 float waterLocalY = mul(_SubWorldToLocal, float4(IN.positionWS, 1.0)).y;
-
+                
+                
                 // Si le pixel d'eau dépasse le toit en espace local du sous-marin -> on coupe
                 clip(roofLocalY - _RoofMargin - waterLocalY);
 
@@ -122,7 +125,7 @@ Shader "Custom/RisingInteriorWater"
                                 - cos(IN.positionWS.z * 6.0 - _Time.y * _FoamSpeed * 0.9);
                 float adjustedFoamDist = _FoamDistance + foamNoise * 0.03;
                 float foamMask = 1.0 - smoothstep(0.0, max(0.001, adjustedFoamDist), waterDepth);
-
+                
                 return lerp(waterColor, _FoamColor, saturate(foamMask));
             }
             ENDHLSL

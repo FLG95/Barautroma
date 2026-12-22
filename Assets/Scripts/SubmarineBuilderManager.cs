@@ -13,7 +13,7 @@ public class SubmarineBuilderManager : MonoBehaviour
     [Header("Matériaux (optionnel, repris sinon depuis les salles)")]
     public Material sharedWallMaterial;
     public Material sharedFloorMaterial;
-
+    
     private struct RoomFace
     {
         public SubmarineRoomBuilder room;
@@ -23,6 +23,7 @@ public class SubmarineBuilderManager : MonoBehaviour
         public Vector2 minUV;      // Bornes sur les 2 autres axes
         public Vector2 maxUV;
         public bool isFloorOrCeiling;
+        public bool isRoof;
         public Material material;
         public GameObject breachPrefab;
         public SubmarineRoom roomScript;
@@ -60,12 +61,13 @@ public class SubmarineBuilderManager : MonoBehaviour
             Vector3 min = center - half;
             Vector3 max = center + half;
 
-            AddFace(allFaces, room, room.leftWall,  0, min.x, new Vector2(min.y, min.z), new Vector2(max.y, max.z), false, room.wallMaterial);
-            AddFace(allFaces, room, room.rightWall, 0, max.x, new Vector2(min.y, min.z), new Vector2(max.y, max.z), false, room.wallMaterial);
-            AddFace(allFaces, room, room.floor,     1, min.y, new Vector2(min.x, min.z), new Vector2(max.x, max.z), true,  room.floorMaterial);
-            AddFace(allFaces, room, room.ceiling,   1, max.y, new Vector2(min.x, min.z), new Vector2(max.x, max.z), true,  room.ceilingMaterial);
-            AddFace(allFaces, room, room.backWall,  2, min.z, new Vector2(min.x, min.y), new Vector2(max.x, max.y), false, room.wallMaterial);
-            AddFace(allFaces, room, room.frontWall, 2, max.z, new Vector2(min.x, min.y), new Vector2(max.x, max.y), false, room.wallMaterial);
+            AddFace(allFaces, room, room.leftWall,  0, min.x, new Vector2(min.y, min.z), new Vector2(max.y, max.z), false, false, room.wallMaterial);
+            AddFace(allFaces, room, room.rightWall, 0, max.x, new Vector2(min.y, min.z), new Vector2(max.y, max.z), false, false, room.wallMaterial);
+            AddFace(allFaces, room, room.floor,     1, min.y, new Vector2(min.x, min.z), new Vector2(max.x, max.z), true,  false, room.floorMaterial);
+            AddFace(allFaces, room, room.ceiling,   1, max.y, new Vector2(min.x, min.z), new Vector2(max.x, max.z), true,  true,  room.ceilingMaterial);
+            AddFace(allFaces, room, room.backWall,  2, min.z, new Vector2(min.x, min.y), new Vector2(max.x, max.y), false, false, room.wallMaterial);
+            AddFace(allFaces, room, room.frontWall, 2, max.z, new Vector2(min.x, min.y), new Vector2(max.x, max.y), false, false, room.wallMaterial);
+            
         }
 
         // 3. Regrouper les faces qui sont sur le même plan (même axe fin et même coordonnée)
@@ -134,9 +136,9 @@ public class SubmarineBuilderManager : MonoBehaviour
     {
         string prefix = isShared
             ? (refFace.isFloorOrCeiling ? "SharedFloor" : "SharedWall")
-            : (refFace.type == SubmarineRoomBuilder.WallType.ExteriorHull
-                ? (refFace.isFloorOrCeiling ? "Hull_FloorOrRoof" : "Hull_Wall")
-                : "Wall");
+            : (refFace.isFloorOrCeiling
+                ? (refFace.isRoof ? "Hull_Roof" : "Hull_Floor")
+                : (refFace.type == SubmarineRoomBuilder.WallType.ExteriorHull ? "Hull_Wall" : "Wall"));
 
         GameObject go = new GameObject(prefix);
         go.layer = LayerMask.NameToLayer("Submarine");
@@ -177,7 +179,7 @@ public class SubmarineBuilderManager : MonoBehaviour
     }
 
     private void AddFace(List<RoomFace> list, SubmarineRoomBuilder room, SubmarineRoomBuilder.WallType type,
-        int thinAxis, float planePos, Vector2 minUV, Vector2 maxUV, bool isFloorOrCeiling, Material mat)
+        int thinAxis, float planePos, Vector2 minUV, Vector2 maxUV, bool isFloorOrCeiling, bool isRoof, Material mat)
     {
         if (type == SubmarineRoomBuilder.WallType.None) return;
 
@@ -190,6 +192,7 @@ public class SubmarineBuilderManager : MonoBehaviour
             minUV = minUV,
             maxUV = maxUV,
             isFloorOrCeiling = isFloorOrCeiling,
+            isRoof = isRoof,
             material = mat,
             breachPrefab = room.breachPrefab,
             roomScript = room.roomScript != null ? room.roomScript : room.GetComponent<SubmarineRoom>()
