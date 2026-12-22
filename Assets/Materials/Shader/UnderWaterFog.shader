@@ -2,9 +2,9 @@ Shader "Custom/UnderwaterFog"
 {
     Properties
     {
-        _FogColor ("Fog Color", Color) = (0.04, 0.22, 0.30, 1)
-        _FogDensity ("Fog Density", Range(0.0, 0.3)) = 0.06
-        _FogStart ("Fog Start Distance", Float) = 0.0
+        _FogColor ("Fog Color", Color) = (0.01, 0.06, 0.09, 1)
+        _FogDensity ("Fog Density", Range(0.003, 0.5)) = 0.06
+        _BaseTint ("Glass Tint Alpha", Range(0.10, 0.15)) = 0.15
     }
     SubShader
     {

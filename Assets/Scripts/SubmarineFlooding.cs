@@ -41,9 +41,10 @@ public class SubmarineFlooding : MonoBehaviour
 
         // Ratio 0..1
         floodLevel = Mathf.InverseLerp(emptyLocalY, maxHeight, pos.y);
-
+        
         // Désactive le Plane quand le sous-marin est complètement sec
         waterPlane.gameObject.SetActive(floodLevel > 0.001f);
+        
     }
 
     public float GetWaterWorldY()

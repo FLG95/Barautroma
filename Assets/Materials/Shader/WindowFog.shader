@@ -8,7 +8,7 @@ Shader "Custom/WindowFog"
     }
     SubShader
     {
-        Tags { "RenderType"="Transparent" "Queue"="Transparent" "RenderPipeline"="UniversalPipeline" }
+        Tags { "RenderType"="Transparent+10" "Queue"="Transparent" "RenderPipeline"="UniversalPipeline" }
         Pass
         {
             Blend SrcAlpha OneMinusSrcAlpha
