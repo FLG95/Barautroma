@@ -12,7 +12,7 @@ public class SwimmingCollision : MonoBehaviour
             if (player != null)
             {
                 player.SetIsSwimming(true);
-                player.GetComponent<PlayerMovement>().SetBoardedSubmarine(null);
+                player.SetBoardedSubmarine(null);
                 player.GetComponent<Rigidbody>().linearVelocity = Vector3.zero;
             }
         }

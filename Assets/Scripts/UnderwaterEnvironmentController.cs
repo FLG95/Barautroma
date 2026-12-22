@@ -7,10 +7,11 @@ public class UnderwaterEnvironmentController : MonoBehaviour
     [SerializeField] private GameObject fogOverlay;
     [SerializeField] private Volume underwaterVolume;
     [SerializeField] private Transform cameraTransform;
-    [SerializeField] private SubmarineFlooding submarineFlooding;
 
     [Header("État")]
     public bool isInsideSubmarine = true;
+    private SubmarineRoom currentRoom;
+
 
     // Optionnel : si tu as un niveau d'eau extérieur (surface de l'océan)
     [SerializeField] private bool useOceanSurfaceY = false;
@@ -22,11 +23,11 @@ public class UnderwaterEnvironmentController : MonoBehaviour
         
         // Si le joueur est DANS le sous-marin, il passe quand même sous l'eau
         // dès que la caméra descend sous le niveau de la brèche
-        if (isInsideSubmarine && submarineFlooding != null && cameraTransform != null)
+        if (isInsideSubmarine && currentRoom != null && cameraTransform != null)
         {
-            if (submarineFlooding.floodLevel > 0.001f)
+            if (currentRoom.floodLevel > 0.001f)
             {
-                isSubmerged = cameraTransform.position.y < submarineFlooding.GetWaterWorldY();
+                isSubmerged = cameraTransform.position.y < currentRoom.GetWaterWorldY();
             }
         }
 
@@ -51,5 +52,17 @@ public class UnderwaterEnvironmentController : MonoBehaviour
     public void SetIsInsideSubmarine(bool value)
     {
         isInsideSubmarine = value;
+    }
+    public void SetCurrentRoom(SubmarineRoom room)
+    {
+        currentRoom = room;
+    }
+
+    public void ClearCurrentRoom(SubmarineRoom room)
+    {
+        if (currentRoom == room)
+        {
+            currentRoom = null;
+        }
     }
 }

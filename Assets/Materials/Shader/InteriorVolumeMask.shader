@@ -5,7 +5,7 @@ Shader "Custom/InteriorVolumeMask"
         Tags
         {
             "RenderType" = "Opaque"
-            "Queue" = "Geometry+10" // Dessiné JUSTE APRÈS la coque opaque (2000), et BIEN AVANT l'eau (3000)
+            "Queue" = "Geometry+10" // Après la coque (2000), avant l'eau (3000)
             "RenderPipeline" = "UniversalPipeline"
         }
 
@@ -13,8 +13,8 @@ Shader "Custom/InteriorVolumeMask"
         {
             ColorMask 0
             ZWrite Off
-            ZTest LEqual // La coque opaque bloque strictement l'écriture du masque dehors
-            Cull Off
+            ZTest LEqual // IMPORTANT : la coque extérieure bloque l'écriture du masque
+            Cull Off    // Ne dessine que les faces qui regardent vers la caméra
 
             Stencil
             {

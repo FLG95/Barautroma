@@ -2,24 +2,17 @@ using UnityEngine;
 
 public class Ladder : MonoBehaviour
 {
-    [SerializeField] private BoxCollider collider;
 
     [SerializeField] private Transform destinationA;
 
     [SerializeField] private Transform destinationB;
 
-
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
-    private void Start()
-    {
-        collider.isTrigger = true;
-    }
-
-
+    
     private void OnTriggerStay(Collider other)
     {
         if (other.gameObject.CompareTag("Player"))
         {
+            Debug.Log(other.gameObject.name);
             var player = other.gameObject.GetComponent<PlayerMovement>();
             if (player != null)
             {
