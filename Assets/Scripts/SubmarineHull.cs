@@ -11,38 +11,44 @@ public class SubmarineHull : MonoBehaviour
     public float breachCooldown = 1f;  // Évite de spawn plusieurs brèches sur un seul choc
     public float minDistanceBetweenBreaches = 0.8f;
 
+    [Header("Placement")]
+    public float inwardOffset = 0.27f;
+    
     private float lastBreachTime = -10f;
-
-    void OnCollisionEnter(Collision collision)
+    
+    public void HandleImpact(float impactForce, Vector3 point, Vector3 normal)
     {
         if (Time.time - lastBreachTime < breachCooldown) return;
-
-        float impactForce = collision.relativeVelocity.magnitude;
-
+        
         if (impactForce >= damageThreshold)
         {
-            ContactPoint contact = collision.GetContact(0);
-            CreateBreach(contact.point, contact.normal);
+            CreateBreach(point, normal);
         }
     }
 
-    // Peut aussi être appelé manuellement (ex: par une torpille ou un test au clavier)
     public void CreateBreach(Vector3 position, Vector3 normal)
     {
         if (room == null || breachPrefab == null) return;
 
-        // Empêche deux brèches de se superposer exactement au même endroit
+        // Empêche deux brèches de se superposer
         foreach (var existing in room.activeBreaches)
         {
+            if (existing == null) continue;
             if (Vector3.Distance(existing.transform.position, position) < minDistanceBetweenBreaches)
                 return;
         }
 
-        // Oriente la brèche vers l'intérieur du sous-marin (-normal)
-        Quaternion rotation = Quaternion.LookRotation(-normal);
+        // Normale pointant vers l'intérieur du sous-marin
+        Vector3 inwardNormal = normal.normalized;
 
-        // Parenté au mur pour que la brèche suive le sous-marin quand il bouge
-        GameObject breachObj = Instantiate(breachPrefab, position, rotation, transform);
+        // Petit décalage pour éviter le Z-fighting (augmente si tu veux la pousser à travers l'épaisseur du mur)
+        Vector3 spawnPos = position + inwardNormal * inwardOffset;
+        
+        // Oriente l'axe Z (bleu) du prefab vers l'intérieur de la salle
+        Quaternion rotation = Quaternion.LookRotation(inwardNormal);
+
+        // Parenté au mur pour suivre les mouvements du sous-marin
+        GameObject breachObj = Instantiate(breachPrefab, spawnPos, rotation, transform);
         HullBreach breach = breachObj.GetComponent<HullBreach>();
 
         if (breach != null)

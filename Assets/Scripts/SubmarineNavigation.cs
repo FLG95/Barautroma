@@ -359,4 +359,14 @@ public class SubmarineNavigation : MonoBehaviour
         angVel *= Mathf.Clamp01(1f - _rb.angularDamping * dt);
         return angVel;
     }
+    
+    void OnCollisionEnter(Collision collision)
+    {
+        ContactPoint contact = collision.GetContact(0);
+        if (contact.thisCollider.TryGetComponent<SubmarineHull>(out var hull))
+        {
+            hull.HandleImpact(collision.relativeVelocity.magnitude, contact.point, contact.normal);
+        }
+    }
+    
 }

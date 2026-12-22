@@ -735,4 +735,9 @@ public class PlayerMovement : MonoBehaviour
         }
     }
 
+    public bool GetIsInteracting()
+    {
+        return _isInteracting;
+    }
+
 }

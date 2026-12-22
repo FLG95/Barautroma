@@ -13,7 +13,7 @@ public class SubmarineBuilderManager : MonoBehaviour
     [Header("Matériaux (optionnel, repris sinon depuis les salles)")]
     public Material sharedWallMaterial;
     public Material sharedFloorMaterial;
-    
+
     private struct RoomFace
     {
         public SubmarineRoomBuilder room;
@@ -33,6 +33,7 @@ public class SubmarineBuilderManager : MonoBehaviour
     public void BuildAllAndMerge()
     {
         SubmarineRoomBuilder[] rooms = GetComponentsInChildren<SubmarineRoomBuilder>();
+        WaterDoor[] doors = GetComponentsInChildren<WaterDoor>();
 
         // 1. Générer l'intérieur de chaque salle (Trigger, volume, eau)
         foreach (var room in rooms)
@@ -67,7 +68,6 @@ public class SubmarineBuilderManager : MonoBehaviour
             AddFace(allFaces, room, room.ceiling,   1, max.y, new Vector2(min.x, min.z), new Vector2(max.x, max.z), true,  true,  room.ceilingMaterial);
             AddFace(allFaces, room, room.backWall,  2, min.z, new Vector2(min.x, min.y), new Vector2(max.x, max.y), false, false, room.wallMaterial);
             AddFace(allFaces, room, room.frontWall, 2, max.z, new Vector2(min.x, min.y), new Vector2(max.x, max.y), false, false, room.wallMaterial);
-            
         }
 
         // 3. Regrouper les faces qui sont sur le même plan (même axe fin et même coordonnée)
@@ -75,6 +75,7 @@ public class SubmarineBuilderManager : MonoBehaviour
 
         int sharedCount = 0;
         int exteriorCount = 0;
+        int doorCutCount = 0;
 
         // 4. Pour chaque plan, découper en une grille exacte (sans aucun trou ni chevauchement)
         foreach (var planeFaces in planes)
@@ -84,12 +85,26 @@ public class SubmarineBuilderManager : MonoBehaviour
 
             List<float> uCuts = new List<float>();
             List<float> vCuts = new List<float>();
+
+            // Lignes de découpe des faces de salles
             foreach (var f in planeFaces)
             {
                 uCuts.Add(f.minUV.x);
                 uCuts.Add(f.maxUV.x);
                 vCuts.Add(f.minUV.y);
                 vCuts.Add(f.maxUV.y);
+            }
+
+            // Lignes de découpe des portes (WaterDoor) situées sur ce plan
+            foreach (var door in doors)
+            {
+                if (IsDoorOnPlane(door, thinAxis, planePos, out float dU, out float dV, out float halfU, out float halfV))
+                {
+                    uCuts.Add(dU - halfU);
+                    uCuts.Add(dU + halfU);
+                    vCuts.Add(dV - halfV);
+                    vCuts.Add(dV + halfV);
+                }
             }
 
             uCuts = DeduplicateSorted(uCuts, minSegmentSize);
@@ -111,8 +126,27 @@ public class SubmarineBuilderManager : MonoBehaviour
 
                     if (covering.Count == 0) continue;
 
-                    // Si >= 2 salles touchent ce segment : c'est une cloison/dalle interne COMMUNE
-                    bool isShared = covering.Select(c => c.room).Distinct().Count() >= 2;
+                    // Si cette cellule tombe dans l'ouverture d'une WaterDoor : on ne génère ni mur ni collider
+                    bool isDoorOpening = false;
+                    foreach (var door in doors)
+                    {
+                        if (IsDoorOnPlane(door, thinAxis, planePos, out float dU, out float dV, out float halfU, out float halfV))
+                        {
+                            if (cellCenter.x > dU - halfU + 0.001f && cellCenter.x < dU + halfU - 0.001f &&
+                                cellCenter.y > dV - halfV + 0.001f && cellCenter.y < dV + halfV - 0.001f)
+                            {
+                                isDoorOpening = true;
+                                break;
+                            }
+                        }
+                    }
+
+                    if (isDoorOpening)
+                    {
+                        doorCutCount++;
+                        continue;
+                    }
+
                     RoomFace refFace = covering[0];
 
                     // Calcul de la position et de la taille 3D en local du manager
@@ -120,6 +154,17 @@ public class SubmarineBuilderManager : MonoBehaviour
                     Vector3 size = Vector3.zero;
                     SetAxisValues(ref pos, thinAxis, planePos, (u0 + u1) * 0.5f, (v0 + v1) * 0.5f);
                     SetAxisValues(ref size, thinAxis, wallThickness, u1 - u0, v1 - v0);
+
+                    // Détection fiable intérieur vs extérieur
+                    Vector3 offset = Vector3.zero;
+                    if (thinAxis == 0) offset.x = wallThickness * 0.6f;
+                    else if (thinAxis == 1) offset.y = wallThickness * 0.6f;
+                    else offset.z = wallThickness * 0.6f;
+
+                    bool sideAInside = IsInsideAnyOtherRoom(pos + offset, refFace.room, rooms);
+                    bool sideBInside = IsInsideAnyOtherRoom(pos - offset, refFace.room, rooms);
+
+                    bool isShared = (sideAInside && sideBInside) || covering.Select(c => c.room).Distinct().Count() >= 2;
 
                     CreateSegment(mergedRoot, pos, size, isShared, refFace);
 
@@ -129,7 +174,40 @@ public class SubmarineBuilderManager : MonoBehaviour
             }
         }
 
-        Debug.Log($"[SubmarineBuilder] {rooms.Length} salles | {sharedCount} segments communs | {exteriorCount} segments extérieurs.");
+        Debug.Log($"[SubmarineBuilder] {rooms.Length} salles | {sharedCount} segments communs | {exteriorCount} segments extérieurs | {doorCutCount} ouvertures de porte découpées.");
+    }
+
+    private bool IsDoorOnPlane(WaterDoor door, int thinAxis, float planePos, out float dU, out float dV, out float halfU, out float halfV)
+    {
+        dU = dV = halfU = halfV = 0f;
+        if (door == null || thinAxis == 1) return false; // On ignore les plafonds/sols (écoutilles verticales)
+
+        Vector3 doorLocal = transform.InverseTransformPoint(door.transform.position);
+        float doorPlanePos = thinAxis == 0 ? doorLocal.x : doorLocal.z;
+
+        if (Mathf.Abs(doorPlanePos - planePos) > planeTolerance + wallThickness)
+            return false;
+
+        Vector2 halfOpen = door.openingSize * 0.5f;
+
+        if (thinAxis == 0)
+        {
+            // Mur X : u = Y (hauteur), v = Z (largeur)
+            dU = doorLocal.y;
+            dV = doorLocal.z;
+            halfU = halfOpen.y;
+            halfV = halfOpen.x;
+        }
+        else
+        {
+            // Mur Z : u = X (largeur), v = Y (hauteur)
+            dU = doorLocal.x;
+            dV = doorLocal.y;
+            halfU = halfOpen.x;
+            halfV = halfOpen.y;
+        }
+
+        return true;
     }
 
     private void CreateSegment(Transform parent, Vector3 localPos, Vector3 size, bool isShared, RoomFace refFace)
@@ -149,8 +227,9 @@ public class SubmarineBuilderManager : MonoBehaviour
         col.isTrigger = false;
         col.size = size;
 
-        // SubmarineHull UNIQUEMENT sur les segments qui donnent réellement sur l'océan
-        if (!isShared && refFace.type == SubmarineRoomBuilder.WallType.ExteriorHull)
+        // SubmarineHull sur tout ce qui donne sur l'extérieur (sol, mur, toit),
+        // mais PAS sur les murs et sols intérieurs partagés (SharedWall / SharedFloor)
+        if (!isShared)
         {
             SubmarineHull hull = go.AddComponent<SubmarineHull>();
             hull.room = refFace.roomScript;
@@ -197,6 +276,25 @@ public class SubmarineBuilderManager : MonoBehaviour
             breachPrefab = room.breachPrefab,
             roomScript = room.roomScript != null ? room.roomScript : room.GetComponent<SubmarineRoom>()
         });
+    }
+
+    private bool IsInsideAnyOtherRoom(Vector3 localPoint, SubmarineRoomBuilder ignoreRoom, SubmarineRoomBuilder[] allRooms)
+    {
+        foreach (var r in allRooms)
+        {
+            if (r == ignoreRoom) continue;
+
+            Vector3 center = transform.InverseTransformPoint(r.transform.position);
+            Vector3 half = r.roomSize * 0.5f;
+
+            if (localPoint.x > center.x - half.x + 0.01f && localPoint.x < center.x + half.x - 0.01f &&
+                localPoint.y > center.y - half.y + 0.01f && localPoint.y < center.y + half.y - 0.01f &&
+                localPoint.z > center.z - half.z + 0.01f && localPoint.z < center.z + half.z - 0.01f)
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     private List<List<RoomFace>> GroupByPlane(List<RoomFace> faces)
@@ -251,13 +349,11 @@ public class SubmarineBuilderManager : MonoBehaviour
     {
         SubmarineRoomBuilder[] rooms = GetComponentsInChildren<SubmarineRoomBuilder>();
 
-        // 1. Générer chaque salle normalement
         foreach (var room in rooms)
         {
             room.ClearRoom();
         }
-        
-        // Supprimer aussi toute la structure fusionnée (murs, sols et visuels communs)
+
         Transform mergedRoot = transform.Find("Merged_Structure");
         if (mergedRoot != null)
         {

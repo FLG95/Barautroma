@@ -135,4 +135,39 @@ public class SubmarineRoom : MonoBehaviour
                 : fullLocalY.position.y;
         }
     }
+    
+    public void AddBreach(HullBreach breach)
+    {
+        if (breach != null && !activeBreaches.Contains(breach))
+        {
+            activeBreaches.Add(breach);
+        }
+    }
+
+    public void RemoveBreach(HullBreach breach)
+    {
+        if (breach != null)
+        {
+            activeBreaches.Remove(breach);
+        }
+    }
+    
+    public float GetEmptyWorldY()
+    {
+        if (waterPlane == null) return transform.position.y;
+        return waterPlane.parent != null
+            ? waterPlane.parent.TransformPoint(new Vector3(waterPlane.localPosition.x, emptyLocalY, waterPlane.localPosition.z)).y
+            : waterPlane.position.y;
+    }
+
+    public float GetMaxWorldY()
+    {
+        return fullLocalY != null ? fullLocalY.position.y : transform.position.y;
+    }
+
+    public void AddWater(float amount)
+    {
+        currentWater = Mathf.Clamp(currentWater + amount, 0f, volume);
+    }
+    
 }
