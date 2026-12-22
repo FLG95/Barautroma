@@ -1,7 +1,5 @@
 Shader "Custom/RisingInteriorWater"
 {
-    
-    
     Properties
     {
         _ShallowColor ("Shallow Color", Color) = (0.12, 0.45, 0.55, 0.55)
@@ -17,6 +15,9 @@ Shader "Custom/RisingInteriorWater"
         _WaveHeight ("Wave Height", Range(0.0, 0.15)) = 0.03
         _WaveFrequency ("Wave Frequency", Float) = 2.5
         _WaveSpeed ("Wave Speed", Float) = 1.8
+
+        [Header(Roof Clip)]
+        _RoofMargin ("Roof Clip Margin", Range(0.0, 0.3)) = 0.05
     }
 
     SubShader
@@ -32,13 +33,9 @@ Shader "Custom/RisingInteriorWater"
         {
             Blend SrcAlpha OneMinusSrcAlpha
             ZWrite Off
+            ZTest LEqual
             Cull Off // Visible du dessus ET du dessous (quand tu es submergé)
-            
-            Stencil
-            {
-                Ref 1
-                Comp Equal
-            }
+
             HLSLPROGRAM
             #pragma vertex vert
             #pragma fragment frag
@@ -58,7 +55,14 @@ Shader "Custom/RisingInteriorWater"
                 float _WaveHeight;
                 float _WaveFrequency;
                 float _WaveSpeed;
+
+                float _RoofMargin;
             CBUFFER_END
+
+            TEXTURE2D(_RoofHeightMap);
+            SAMPLER(sampler_RoofHeightMap);
+            float4x4 _RoofCamVP;
+            float4x4 _SubWorldToLocal;
 
             struct Attributes
             {
@@ -79,7 +83,7 @@ Shader "Custom/RisingInteriorWater"
 
                 // Vagues en world space pour que tous les étages restent raccordés
                 float wave = sin(posWS.x * _WaveFrequency + _Time.y * _WaveSpeed)
-                           * cos(posWS.z * _WaveFrequency * 0.8 + _Time.y * _WaveSpeed * 1.1);
+                           - cos(posWS.z * _WaveFrequency * 0.8 + _Time.y * _WaveSpeed * 1.1);
                 posWS.y += wave * _WaveHeight;
 
                 float3 posVS = TransformWorldToView(posWS);
@@ -91,6 +95,21 @@ Shader "Custom/RisingInteriorWater"
 
             half4 frag(Varyings IN) : SV_Target
             {
+                // --- 1. COUPURE PAR LE TOIT (fonctionne sur tous les axes) ---
+                float4 roofClip = mul(_RoofCamVP, float4(IN.positionWS, 1.0));
+                float2 roofUV = (roofClip.xy / roofClip.w) * 0.5 + 0.5;
+
+                // Hors du cadre de la caméra du toit -> on coupe
+                if (roofUV.x < 0.0 || roofUV.x > 1.0 || roofUV.y < 0.0 || roofUV.y > 1.0)
+                    discard;
+
+                float roofLocalY = SAMPLE_TEXTURE2D(_RoofHeightMap, sampler_RoofHeightMap, roofUV).r;
+                float waterLocalY = mul(_SubWorldToLocal, float4(IN.positionWS, 1.0)).y;
+
+                // Si le pixel d'eau dépasse le toit en espace local du sous-marin -> on coupe
+                clip(roofLocalY - _RoofMargin - waterLocalY);
+
+                // --- 2. RENDU DE L'EAU ---
                 float2 screenUV = GetNormalizedScreenSpaceUV(IN.positionHCS);
                 float rawDepth = SampleSceneDepth(screenUV);
                 float sceneEyeDepth = LinearEyeDepth(rawDepth, _ZBufferParams);
@@ -100,7 +119,7 @@ Shader "Custom/RisingInteriorWater"
                 half4 waterColor = lerp(_ShallowColor, _DeepColor, depthFactor);
 
                 float foamNoise = sin(IN.positionWS.x * 6.0 + _Time.y * _FoamSpeed)
-                                * cos(IN.positionWS.z * 6.0 - _Time.y * _FoamSpeed * 0.9);
+                                - cos(IN.positionWS.z * 6.0 - _Time.y * _FoamSpeed * 0.9);
                 float adjustedFoamDist = _FoamDistance + foamNoise * 0.03;
                 float foamMask = 1.0 - smoothstep(0.0, max(0.001, adjustedFoamDist), waterDepth);
 
