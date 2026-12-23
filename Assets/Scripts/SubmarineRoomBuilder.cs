@@ -27,12 +27,7 @@ public class SubmarineRoomBuilder : MonoBehaviour
     public Material floorMaterial;
     public Material ceilingMaterial;
 
-    [Header("Eau")]
-    public Material waterMaterial;
-    public float waterHeightMargin = 0.02f;
-
-    [Header("Références simulation")]
-    public SubmarineRoom roomScript;
+    [Header("Brèches")]
     public GameObject breachPrefab;
 
     [Header("Debug / Éditeur")]
@@ -41,58 +36,16 @@ public class SubmarineRoomBuilder : MonoBehaviour
     [ContextMenu("Générer / Mettre à jour l'intérieur de la salle")]
     public void BuildRoom()
     {
-        // 1. Trigger intérieur de la salle
+        // Trigger intérieur de la salle (utile pour détecter le joueur / les sons / les zones)
         BoxCollider roomTrigger = GetComponent<BoxCollider>();
         if (roomTrigger == null) roomTrigger = gameObject.AddComponent<BoxCollider>();
         roomTrigger.isTrigger = true;
         roomTrigger.center = Vector3.zero;
         roomTrigger.size = roomSize;
 
-        // 2. Calcul automatique du volume pour la simulation d'eau
-        if (roomScript == null) roomScript = GetComponent<SubmarineRoom>();
-        if (roomScript != null)
-        {
-            roomScript.volume = roomSize.x * roomSize.y * roomSize.z;
-        }
-
-        // 3. WaterPlane (sol) et FullLocalY (plafond)
-        Transform waterPlane = GetOrCreateChild("WaterPlane");
-        waterPlane.localPosition = new Vector3(0f, -roomSize.y * 0.5f + waterHeightMargin, 0f);
-        waterPlane.localRotation = Quaternion.identity;
-        waterPlane.localScale = new Vector3(roomSize.x / 10f, 1f, roomSize.z / 10f);
-
-        if (!waterPlane.TryGetComponent<MeshFilter>(out var mf))
-        {
-            mf = waterPlane.gameObject.AddComponent<MeshFilter>();
-            GameObject tempPlane = GameObject.CreatePrimitive(PrimitiveType.Plane);
-            mf.sharedMesh = tempPlane.GetComponent<MeshFilter>().sharedMesh;
-            DestroyImmediate(tempPlane);
-        }
-
-        if (!waterPlane.TryGetComponent<MeshRenderer>(out var mr))
-        {
-            mr = waterPlane.gameObject.AddComponent<MeshRenderer>();
-        }
-        if (waterMaterial != null)
-        {
-            mr.sharedMaterial = waterMaterial;
-        }
-
-        if (waterPlane.TryGetComponent<Collider>(out var waterCol))
-        {
-            DestroyImmediate(waterCol);
-        }
-
-        Transform fullY = GetOrCreateChild("FullLocalY");
-        fullY.localPosition = new Vector3(0f, roomSize.y * 0.5f - waterHeightMargin, 0f);
-
-        if (roomScript != null)
-        {
-            roomScript.SetWaterReferences(waterPlane, fullY);
-#if UNITY_EDITOR
-            UnityEditor.EditorUtility.SetDirty(roomScript);
-#endif
-        }
+        // Nettoyage des anciens objets d'eau s'ils existent encore
+        DestroyChildIfExists("WaterPlane");
+        DestroyChildIfExists("FullLocalY");
     }
 
     [ContextMenu("Supprimer la génération")]
@@ -101,21 +54,11 @@ public class SubmarineRoomBuilder : MonoBehaviour
         DestroyChildIfExists("WaterPlane");
         DestroyChildIfExists("FullLocalY");
 
-        if (roomScript == null) roomScript = GetComponent<SubmarineRoom>();
-        if (roomScript != null)
-        {
-            roomScript.SetWaterReferences(null, null);
-#if UNITY_EDITOR
-            UnityEditor.EditorUtility.SetDirty(roomScript);
-#endif
-        }
-
         if (TryGetComponent<BoxCollider>(out var roomTrigger))
         {
             DestroyImmediate(roomTrigger);
-        } 
+        }
     }
-    
 
     private void DestroyChildIfExists(string childName)
     {
@@ -124,18 +67,6 @@ public class SubmarineRoomBuilder : MonoBehaviour
         {
             DestroyImmediate(child.gameObject);
         }
-    }
-
-    private Transform GetOrCreateChild(string childName)
-    {
-        Transform t = transform.Find(childName);
-        if (t == null)
-        {
-            GameObject go = new GameObject(childName);
-            go.transform.SetParent(transform, false);
-            t = go.transform;
-        }
-        return t;
     }
 
     private void OnDrawGizmos()

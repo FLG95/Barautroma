@@ -2,6 +2,8 @@ using UnityEngine;
 
 public class HullBreach : MonoBehaviour
 {
+    public SubmarineWaterGrid waterGrid;
+    
     [Header("Paramètres de la fuite")]
     public float leakRate = 4f; // Volume d'eau qui entre par seconde (m³/s)
     public float repairHealth = 100f;
@@ -11,7 +13,8 @@ public class HullBreach : MonoBehaviour
 
     private SubmarineRoom targetRoom;
     private bool isClosed = false;
-
+    
+    
     public void Initialize(SubmarineRoom room)
     {
         targetRoom = room;
@@ -22,6 +25,15 @@ public class HullBreach : MonoBehaviour
         }
 
         if (waterJetEffect != null) waterJetEffect.Play();
+    }
+    private void Start()
+    {
+        if (waterGrid == null)
+        {
+            var manager = GetComponentInParent<SubmarineBuilderManager>();
+            if (manager != null)
+                waterGrid = manager.GetComponentInChildren<SubmarineWaterGrid>();
+        }
     }
 
     // Appelé par l'outil de soudure du joueur (ex: Raycast quand il maintient clic gauche)

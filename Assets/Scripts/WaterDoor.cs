@@ -3,169 +3,135 @@ using UnityEngine;
 public class WaterDoor : MonoBehaviour
 {
     public enum DoorType { Sliding, Rotating }
-    
-    [SerializeField]
-    private Transform submarineRoot;
-    
-    [Header("Salles reliées")]
-    public SubmarineRoom roomA;
-    public SubmarineRoom roomB;
 
-    [Header("État de la porte")]
+    [Header("Référence simulation")]
+    public SubmarineWaterGrid waterGrid;
+    public Vector2 openingSize = new Vector2(1.4f, 2.2f);
+    public float doorThickness = 0.35f;
+
+    [Header("État")]
     public bool isOpen = false;
-    public float flowRate = 10f; // m³/s par mètre d'écart de hauteur
 
-    [Header("Seuil de la porte (optionnel)")]
-    [Tooltip("Hauteur Y du bas de la porte : l'eau ne passe que si elle dépasse ce niveau")]
-    public Transform doorBottomThreshold;
-
-    [Header("Ouverture physique")]
+    [Header("Animation physique")]
     public DoorType doorType = DoorType.Sliding;
-    [Tooltip("L'objet enfant qui bouge (laisser vide pour bouger ce GameObject)")]
     public Transform doorLeaf;
     public float openSpeed = 3f;
-
-    [Tooltip("Déplacement local en mode Sliding (ex: Y = 2.2 pour monter, X = 1.2 pour coulisser sur le côté)")]
     public Vector3 slideOffset = new Vector3(0f, 2.2f, 0f);
-
-    [Tooltip("Rotation locale en mode Rotating (ex: Y = 90 pour une porte battante)")]
     public Vector3 openRotationEuler = new Vector3(0f, 90f, 0f);
+    
+    [Header("Tolérance fermeture")]
+    public float closePositionEpsilon = 0.1f; // En mètres (pour Sliding)
+    public float closeAngleEpsilon = 1.5f;     // En degrés (pour Rotating)
 
-    [Header("Ouverture dans le mur")]
-    public Vector2 openingSize = new Vector2(1.4f, 2.2f);
+    [Header("Animation")]
+    public float animationDuration = 0.6f; // Durée EXACTE en secondes pour ouvrir/fermer
+    private float _animProgress = 0f;      // 0 = fermé, 1 = ouvert
     
-    private Vector3 closedLocalPos;
-    private Quaternion closedLocalRot;
+    private bool _lastGridOpenState;
+    private Vector3 _closedLocalPos;
+    private Quaternion _closedLocalRot;
+    private bool _lastOpenState;
+
+    private PlayerMovement _currentPlayer;
+    private bool _wasInteracting;
+
     
-    private PlayerMovement currentPlayer;
-    private bool wasInteracting = false;
+    
     private void Awake()
     {
-        if (doorLeaf == null)
-            doorLeaf = transform;
+        if (doorLeaf == null) doorLeaf = transform;
+        _closedLocalPos = doorLeaf.localPosition;
+        _closedLocalRot = doorLeaf.localRotation;
 
-        closedLocalPos = doorLeaf.localPosition;
-        closedLocalRot = doorLeaf.localRotation;
+        var manager = GetComponentInParent<SubmarineBuilderManager>();
+        if (manager != null)
+            waterGrid = manager.GetWaterGridAtWorldPos(transform.position);
     }
 
-    private void LateUpdate()
+    private void Start()
+    {
+        _lastGridOpenState = IsPhysicallyOpen();
+        SyncDoorWithGrid(_lastGridOpenState);
+        
+        _animProgress = isOpen ? 1f : 0f;
+    }
+
+    private void Update()
     {
         UpdateDoorMovement();
-        UpdateWaterTransfer();
         HandlePlayerInteraction();
+
+        bool physicallyOpen = IsPhysicallyOpen();
+        if (physicallyOpen != _lastGridOpenState)
+        {
+            _lastGridOpenState = physicallyOpen;
+            SyncDoorWithGrid(physicallyOpen);
+        }
+        if (!isOpen && IsPhysicallyOpen())
+        {
+            float dist = doorType == DoorType.Sliding
+                ? Vector3.Distance(doorLeaf.localPosition, _closedLocalPos)
+                : Quaternion.Angle(doorLeaf.localRotation, _closedLocalRot);
+            Debug.Log($"[WaterDoor] Fermeture en cours, reste: {dist:F3}");
+        }
+    }
+
+    private bool IsPhysicallyOpen()
+    {
+        return _animProgress > 0f; // 0f pile = fermée à 100%, les carrés rouges apparaissent à la frame exacte !
+    }
+    
+    private void SyncDoorWithGrid(bool gridIsOpen)
+    {
+        if (waterGrid != null)
+            waterGrid.SetDoorState(transform, openingSize, doorThickness, gridIsOpen);
     }
 
     private void UpdateDoorMovement()
     {
+        float target = isOpen ? 1f : 0f;
+        float step = Time.deltaTime / Mathf.Max(0.05f, animationDuration);
+        _animProgress = Mathf.MoveTowards(_animProgress, target, step);
+
+        // Courbe douce en S (accélère au départ, freine proprement à l'arrivée, SANS jamais traîner)
+        float smoothT = Mathf.SmoothStep(0f, 1f, _animProgress);
+
         if (doorType == DoorType.Sliding)
         {
-            Vector3 targetPos = isOpen ? closedLocalPos + slideOffset : closedLocalPos;
-            doorLeaf.localPosition = Vector3.Lerp(doorLeaf.localPosition, targetPos, openSpeed * Time.deltaTime);
+            doorLeaf.localPosition = Vector3.Lerp(_closedLocalPos, _closedLocalPos + slideOffset, smoothT);
         }
         else
         {
-            Quaternion targetRot = isOpen
-                ? closedLocalRot * Quaternion.Euler(openRotationEuler)
-                : closedLocalRot;
-            doorLeaf.localRotation = Quaternion.Slerp(doorLeaf.localRotation, targetRot, openSpeed * Time.deltaTime);
+            Quaternion openRot = _closedLocalRot * Quaternion.Euler(openRotationEuler);
+            doorLeaf.localRotation = Quaternion.Slerp(_closedLocalRot, openRot, smoothT);
         }
-    }
-
-    private void UpdateWaterTransfer()
-    {
-        if (!isOpen || roomA == null || roomB == null) return;
-
-        // Utilise la racine du sous-marin comme repère commun (indépendant du tangage)
-        Transform refSpace = submarineRoot != null ? submarineRoot : transform.root;
-
-        float minA = roomA.GetEmptyLocalYIn(refSpace);
-        float maxA = roomA.GetMaxLocalYIn(refSpace);
-        float heightA = Mathf.Max(0.001f, maxA - minA);
-        float areaA = roomA.volume / heightA;
-
-        float minB = roomB.GetEmptyLocalYIn(refSpace);
-        float maxB = roomB.GetMaxLocalYIn(refSpace);
-        float heightB = Mathf.Max(0.001f, maxB - minB);
-        float areaB = roomB.volume / heightB;
-
-        float thresholdY = doorBottomThreshold != null
-            ? refSpace.InverseTransformPoint(doorBottomThreshold.position).y
-            : float.MinValue;
-
-        float waterYA = roomA.currentWater > 0.001f ? roomA.GetWaterLocalYIn(refSpace) : minA;
-        float waterYB = roomB.currentWater > 0.001f ? roomB.GetWaterLocalYIn(refSpace) : minB;
-
-        if (waterYA <= thresholdY && waterYB <= thresholdY) return;
-
-        float totalVolume = roomA.currentWater + roomB.currentWater;
-        float low = Mathf.Min(minA, minB);
-        float high = Mathf.Max(maxA, maxB);
-
-        for (int i = 0; i < 16; i++)
-        {
-            float mid = (low + high) * 0.5f;
-            float volAtMid =
-                Mathf.Clamp(mid - minA, 0f, heightA) * areaA +
-                Mathf.Clamp(mid - minB, 0f, heightB) * areaB;
-
-            if (volAtMid < totalVolume)
-                low = mid;
-            else
-                high = mid;
-        }
-
-        float targetY = (low + high) * 0.5f;
-        float targetWaterA = Mathf.Clamp(targetY - minA, 0f, heightA) * areaA;
-        float targetWaterB = Mathf.Clamp(targetY - minB, 0f, heightB) * areaB;
-
-        float maxStep = flowRate * Time.deltaTime;
-        roomA.currentWater = Mathf.MoveTowards(roomA.currentWater, targetWaterA, maxStep);
-        roomB.currentWater = Mathf.MoveTowards(roomB.currentWater, targetWaterB, maxStep);
-        
-        roomA.ApplyWaterVisual();
-        roomB.ApplyWaterVisual();
-    }
-
-    [ContextMenu("Ouvrir / Fermer la porte")]
-    public void ToggleDoor()
-    {
-        isOpen = !isOpen;
-    }
-
-    public void SetOpen(bool open)
-    {
-        isOpen = open;
     }
     
     private void OnTriggerEnter(Collider other)
     {
         if (other.CompareTag("Player"))
-        {
-            currentPlayer = other.GetComponent<PlayerMovement>();
-        }
+            _currentPlayer = other.GetComponent<PlayerMovement>();
     }
 
     private void OnTriggerExit(Collider other)
     {
         if (other.CompareTag("Player"))
         {
-            currentPlayer = null;
-            wasInteracting = false;
+            _currentPlayer = null;
+            _wasInteracting = false;
         }
     }
-    
+
     private void HandlePlayerInteraction()
     {
-        if (currentPlayer == null) return;
-
-        bool isInteracting = currentPlayer.GetIsInteracting();
-
-        // Déclenche UNE SEULE fois au moment où l'input passe de false à true
-        if (isInteracting && !wasInteracting)
-        {
+        if (_currentPlayer == null) return;
+        bool isInteracting = _currentPlayer.GetIsInteracting();
+        if (isInteracting && !_wasInteracting)
             ToggleDoor();
-        }
-
-        wasInteracting = isInteracting;
+        _wasInteracting = isInteracting;
     }
+
+    [ContextMenu("Ouvrir / Fermer la porte")]
+    public void ToggleDoor() => isOpen = !isOpen;
+    public void SetOpen(bool open) => isOpen = open;
 }

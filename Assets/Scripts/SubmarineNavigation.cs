@@ -24,8 +24,10 @@ public class SubmarineNavigation : MonoBehaviour
     private Transform thrustLever;
     
     [Header("Flottabilité / Naufrage")]
-    [SerializeField, Range(0f, 1f)] private float sinkThreshold = 0.5f; // 50%
-    [SerializeField] private float sinkAcceleration = 4f; // Force vers le bas quand le seuil est atteint
+    [SerializeField] private SubmarineWaterGrid waterGrid;
+    [SerializeField, Range(0f, 1f)] private float sinkThreshold = 0.5f;
+    [SerializeField] private float sinkAcceleration = 4f;
+    [SerializeField] private float maxRoomHeight = 2.5f;
 
     private SubmarineRoom[] _rooms;
 
@@ -81,8 +83,8 @@ public class SubmarineNavigation : MonoBehaviour
     private void Start()
     {
         CacheAndResetCenter();
-        _rooms = GetComponentsInChildren<SubmarineRoom>();
-    }
+        if (waterGrid == null)
+            waterGrid = GetComponentInChildren<SubmarineWaterGrid>();    }
 
     private void FixedUpdate()
     {
@@ -377,29 +379,14 @@ public class SubmarineNavigation : MonoBehaviour
         }
     }
     
-    public float GetTotalFloodRatio()
-    {
-        if (_rooms == null || _rooms.Length == 0) return 0f;
-
-        float totalWater = 0f;
-        float totalVolume = 0f;
-
-        foreach (var room in _rooms)
-        {
-            if (room == null) continue;
-            totalWater += room.currentWater;
-            totalVolume += room.volume;
-        }
-
-        return totalVolume > 0f ? totalWater / totalVolume : 0f;
-    }
 
     private void ApplyFloodingGravity()
     {
-        float floodRatio = GetTotalFloodRatio();
+        if (waterGrid == null) return;
+
+        float floodRatio = waterGrid.GetTotalFloodRatio(maxRoomHeight);
         if (floodRatio < sinkThreshold) return;
 
-        // 0 pile à 50%, monte jusqu'à 1 à 100% (progressif et crédible)
         float sinkFactor = Mathf.InverseLerp(sinkThreshold, 1f, floodRatio);
         Vector3 sinkAccel = Vector3.down * (sinkAcceleration * Mathf.Max(0.25f, sinkFactor));
 

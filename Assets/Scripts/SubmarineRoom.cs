@@ -1,17 +1,15 @@
-using System;
 using System.Collections.Generic;
 using UnityEngine;
 
 public class SubmarineRoom : MonoBehaviour
 {
-    [Header("Surface de l'eau")]
-    [SerializeField] private Transform waterPlane;
-    [SerializeField] private Transform fullLocalY; // Repère du niveau max
+    [Header("Simulation d'eau")]
+    public SubmarineWaterGrid waterGrid;
+    public float maxWaterHeight = 2.5f; // Hauteur plafond utilisée pour calculer floodLevel (0..1)
 
-    [Header("Dimensions & Eau")]
-    public float volume = 30f; // Ex: petit sas = 8, grande salle = 60
+    [Header("État (lecture seule, calculé depuis la grille)")]
     public float currentWater = 0f;
-    [Range(0f, 1f)] public float floodLevel = 0f; // 0 = vide, 1 = plein
+    [Range(0f, 1f)] public float floodLevel = 0f;
 
     [Header("Pompe de drainage")]
     public bool pumpActive = true;
@@ -24,240 +22,156 @@ public class SubmarineRoom : MonoBehaviour
     private bool isFlooding = false;
     [SerializeField] private float manualFloodRate = 10f;
 
-    [Header("Slosh (Inertie de l'eau)")]
-    public float sloshStiffness = 12f;
-    public float sloshDamping = 3.5f;
-    public float maxSloshAngle = 12f;
-
-    private Vector2 _sloshOffset;    // X = tangage, Y = roulis
-    private Vector2 _sloshVelocity;
-    private Vector3 _lastRoomPos;
-    private Quaternion _lastRoomRot;
-    
-    private float emptyLocalY;
-    private float maxHeight;
+    private BoxCollider _roomTrigger;
 
     private void Awake()
     {
-        if (waterPlane != null)
-        {
-            emptyLocalY = waterPlane.localPosition.y;
-            waterPlane.gameObject.SetActive(false);
-        }
+        _roomTrigger = GetComponent<BoxCollider>();
 
-        if (waterPlane != null && fullLocalY != null)
+        if (waterGrid == null)
         {
-            maxHeight = waterPlane.parent != null
-                ? waterPlane.parent.InverseTransformPoint(fullLocalY.position).y
-                : fullLocalY.position.y;
+            var manager = GetComponentInParent<SubmarineBuilderManager>();
+            if (manager != null)
+                waterGrid = manager.GetWaterGridAtWorldPos(transform.position);
         }
     }
 
-    private void Start()
+    private void FixedUpdate()
     {
-        _lastRoomPos = transform.position;
-        _lastRoomRot = transform.rotation;
-    }
+        if (waterGrid == null) return;
 
-    private void Update()
-    {
-        if (waterPlane == null || fullLocalY == null) return;
+        foreach (var breach in activeBreaches)
+        {
+            if (breach == null) continue;
 
-        // 1. Eau qui entre par les brèches actives
-        float inflow = 0f;
+            // Direction garantie vers l'intérieur de CETTE salle
+            Vector3 toRoomCenter = transform.position - breach.transform.position;
+            toRoomCenter.y = 0f;
+
+            Vector3 injectPos = breach.transform.position;
+            if (toRoomCenter.sqrMagnitude > 0.0001f)
+            {
+                // Décale d'une bonne demi-cellule vers l'intérieur de la pièce
+                injectPos += toRoomCenter.normalized * (waterGrid.cellSize * 0.75f);
+            }
+
+            waterGrid.AddWaterAtWorldPos(injectPos, breach.leakRate * Time.fixedDeltaTime);
+        }
+        
+        // 1. Eau manuelle (debug)
+        if (isFlooding)
+        {
+            waterGrid.AddWaterAtWorldPos(transform.position, manualFloodRate * Time.fixedDeltaTime);
+        }
+
+        // 2. Pompe de drainage (retire de l'eau à l'emplacement de la salle)
+        if (pumpActive && currentWater > 0.001f)
+        {
+            waterGrid.AddWaterAtWorldPos(transform.position, -pumpPower * Time.fixedDeltaTime);
+        }
+        
         foreach (var breach in activeBreaches)
         {
             if (breach != null)
-                inflow += breach.leakRate;
+                waterGrid.AddWaterAtWorldPos(breach.transform.position, breach.leakRate * Time.fixedDeltaTime);
         }
 
-        // Ajout du mode manuel si tu veux tester sans brèche
-        if (isFlooding)
-            inflow += manualFloodRate;
-
-        currentWater += inflow * Time.deltaTime;
-
-        // 2. Pompe de drainage (ne vide que s'il y a de l'eau)
-        if (pumpActive && currentWater > 0f)
-        {
-            currentWater -= pumpPower * Time.deltaTime;
-        }
-
-        // 3. Clamp et calcul du ratio 0..1
-        currentWater = Mathf.Clamp(currentWater, 0f, volume);
-        floodLevel = volume > 0f ? currentWater / volume : 0f;
-
-        // 4. Mise à jour visuelle (en localPosition comme dans ton script d'origine)
-        Vector3 pos = waterPlane.localPosition;
-        pos.y = Mathf.Lerp(emptyLocalY, maxHeight, floodLevel);
-        waterPlane.localPosition = pos;
-
-        // 5. Désactive le Plane quand la salle est sèche
-        bool hasWater = floodLevel > 0.001f;
-        if (waterPlane.gameObject.activeSelf != hasWater)
-        {
-            waterPlane.gameObject.SetActive(hasWater);
-        }
+        // 3. Met à jour la lecture du niveau d'eau de la salle depuis la grille
+        SampleWaterFromGrid();
     }
 
-    private void LateUpdate()
+    private void SampleWaterFromGrid()
     {
-        UpdateWaterSlosh();
+        if (waterGrid == null || waterGrid.waterHeight == null || waterGrid.isSolid == null)
+            return;
+
+        // Utilise le trigger de la salle pour couvrir toute sa surface X/Z
+        Vector3 size = _roomTrigger != null ? _roomTrigger.size : new Vector3(2f, 2f, 2f);
+        Vector3 center = _roomTrigger != null ? transform.TransformPoint(_roomTrigger.center) : transform.position;
+        Vector3 half = size * 0.5f;
+
+        Vector3 localCenter = waterGrid.transform.InverseTransformPoint(center) - waterGrid.originLocal;
+
+        int xMin = Mathf.Clamp(Mathf.FloorToInt((localCenter.x - half.x) / waterGrid.cellSize), 0, waterGrid.width - 1);
+        int xMax = Mathf.Clamp(Mathf.FloorToInt((localCenter.x + half.x) / waterGrid.cellSize), 0, waterGrid.width - 1);
+        int zMin = Mathf.Clamp(Mathf.FloorToInt((localCenter.z - half.z) / waterGrid.cellSize), 0, waterGrid.depth - 1);
+        int zMax = Mathf.Clamp(Mathf.FloorToInt((localCenter.z + half.z) / waterGrid.cellSize), 0, waterGrid.depth - 1);
+
+        float sum = 0f;
+        int count = 0;
+
+        for (int z = zMin; z <= zMax; z++)
+        {
+            for (int x = xMin; x <= xMax; x++)
+            {
+                int i = z * waterGrid.width + x;
+                if (!waterGrid.isSolid[i])
+                {
+                    sum += waterGrid.waterHeight[i];
+                    count++;
+                }
+            }
+        }
+
+        currentWater = count > 0 ? sum / count : 0f;
+
+        float floorHeight = Mathf.Max(0.1f, waterGrid.floorMaxY - waterGrid.floorMinY);
+        floodLevel = Mathf.Clamp01(currentWater / floorHeight);
     }
 
+    // Retourne la hauteur d'eau en World Space à l'emplacement du centre de la salle.
+    // Utilisé par PlayerMovement et UnderwaterEnvironmentController.
     public float GetWaterWorldY()
     {
-        return waterPlane != null ? waterPlane.position.y : float.MinValue;
+        if (waterGrid == null) return float.MinValue;
+
+        Vector3 localPos = waterGrid.transform.InverseTransformPoint(transform.position);
+        localPos.y = waterGrid.originLocal.y + currentWater;
+        return waterGrid.transform.TransformPoint(localPos).y;
     }
 
-    public void SetIsFlooding(bool value)
-    {
-        isFlooding = value;
-    }
-
-    public bool GetIsFlooding()
-    {
-        return isFlooding;
-    }
-
+    public void SetIsFlooding(bool value) => isFlooding = value;
+    public bool GetIsFlooding() => isFlooding;
 
     private void OnTriggerEnter(Collider other)
     {
         if (other.CompareTag("Player"))
         {
-            other.GetComponent<PlayerMovement>().SetSubmarineRoom(this);
-            other.GetComponent<UnderwaterEnvironmentController>().SetCurrentRoom(this);
+            var movement = other.GetComponent<PlayerMovement>();
+            if (movement != null) movement.SetSubmarineRoom(this);
+
+            var underwater = other.GetComponent<UnderwaterEnvironmentController>();
+            if (underwater != null) underwater.SetCurrentRoom(this);
         }
     }
-    
+
     private void OnTriggerExit(Collider other)
     {
         if (other.CompareTag("Player"))
         {
-            other.GetComponent<PlayerMovement>().ClearCurrentRoom(this);
-            other.GetComponent<UnderwaterEnvironmentController>().ClearCurrentRoom(this);
+            var movement = other.GetComponent<PlayerMovement>();
+            if (movement != null) movement.ClearCurrentRoom(this);
+
+            var underwater = other.GetComponent<UnderwaterEnvironmentController>();
+            if (underwater != null) underwater.ClearCurrentRoom(this);
         }
     }
-    
-    public void SetWaterReferences(Transform plane, Transform maxYMarker)
-    {
-        waterPlane = plane;
-        fullLocalY = maxYMarker;
 
-        if (waterPlane != null)
-        {
-            emptyLocalY = waterPlane.localPosition.y;
-        }
-
-        if (waterPlane != null && fullLocalY != null)
-        {
-            maxHeight = waterPlane.parent != null
-                ? waterPlane.parent.InverseTransformPoint(fullLocalY.position).y
-                : fullLocalY.position.y;
-        }
-    }
-    
     public void AddBreach(HullBreach breach)
     {
         if (breach != null && !activeBreaches.Contains(breach))
-        {
             activeBreaches.Add(breach);
-        }
     }
 
     public void RemoveBreach(HullBreach breach)
     {
         if (breach != null)
-        {
             activeBreaches.Remove(breach);
-        }
-    }
-    
-    public float GetEmptyWorldY()
-    {
-        if (waterPlane == null) return transform.position.y;
-        return waterPlane.parent != null
-            ? waterPlane.parent.TransformPoint(new Vector3(waterPlane.localPosition.x, emptyLocalY, waterPlane.localPosition.z)).y
-            : waterPlane.position.y;
-    }
-
-    public float GetMaxWorldY()
-    {
-        return fullLocalY != null ? fullLocalY.position.y : transform.position.y;
     }
 
     public void AddWater(float amount)
     {
-        currentWater = Mathf.Clamp(currentWater + amount, 0f, volume);
+        if (waterGrid != null)
+            waterGrid.AddWaterAtWorldPos(transform.position, amount);
     }
-    
-    public float GetEmptyLocalYIn(Transform referenceSpace)
-    {
-        if (waterPlane == null) return referenceSpace.InverseTransformPoint(transform.position).y;
-
-        Vector3 localEmptyPos = new Vector3(waterPlane.localPosition.x, emptyLocalY, waterPlane.localPosition.z);
-        Vector3 worldEmptyPos = waterPlane.parent != null
-            ? waterPlane.parent.TransformPoint(localEmptyPos)
-            : localEmptyPos;
-
-        return referenceSpace.InverseTransformPoint(worldEmptyPos).y;
-    }
-
-    public float GetMaxLocalYIn(Transform referenceSpace)
-    {
-        Vector3 worldMaxPos = fullLocalY != null ? fullLocalY.position : transform.position;
-        return referenceSpace.InverseTransformPoint(worldMaxPos).y;
-    }
-
-    public float GetWaterLocalYIn(Transform referenceSpace)
-    {
-        Vector3 worldPos = waterPlane != null ? waterPlane.position : transform.position;
-        return referenceSpace.InverseTransformPoint(worldPos).y;
-    }
-    
-    public void ApplyWaterVisual()
-    {
-        if (waterPlane == null || fullLocalY == null) return;
-
-        currentWater = Mathf.Clamp(currentWater, 0f, volume);
-        floodLevel = volume > 0f ? currentWater / volume : 0f;
-
-        Vector3 pos = waterPlane.localPosition;
-        pos.y = Mathf.Lerp(emptyLocalY, maxHeight, floodLevel);
-        waterPlane.localPosition = pos;
-
-        bool hasWater = floodLevel > 0.001f;
-        if (waterPlane.gameObject.activeSelf != hasWater)
-            waterPlane.gameObject.SetActive(hasWater);
-    }
-    
-    private void UpdateWaterSlosh()
-    {
-        // Détecter l'accélération / rotation brusque de la salle
-        Vector3 vel = (transform.position - _lastRoomPos) / Mathf.Max(Time.deltaTime, 0.0001f);
-        Quaternion deltaRot = transform.rotation * Quaternion.Inverse(_lastRoomRot);
-        deltaRot.ToAngleAxis(out float angle, out Vector3 axis);
-        if (angle > 180f) angle -= 360f;
-
-        _lastRoomPos = transform.position;
-        _lastRoomRot = transform.rotation;
-
-        // Impulsion opposée au mouvement (l'eau "reste en arrière")
-        Vector3 localImpulse = transform.InverseTransformDirection(axis * angle * 0.02f);
-        _sloshVelocity.x += localImpulse.x;
-        _sloshVelocity.y += localImpulse.z;
-
-        // Ressort amorti qui ramène la surface vers l'horizontale
-        _sloshVelocity += (-_sloshOffset * sloshStiffness - _sloshVelocity * sloshDamping) * Time.deltaTime;
-        _sloshOffset += _sloshVelocity * Time.deltaTime;
-        _sloshOffset = Vector2.ClampMagnitude(_sloshOffset, maxSloshAngle);
-
-        // Appliquer une rotation inverse à celle du sous-marin (pour rester à plat) + le slosh
-        if (waterPlane != null)
-        {
-            Quaternion worldFlat = Quaternion.Euler(_sloshOffset.x, transform.eulerAngles.y, _sloshOffset.y);
-            waterPlane.rotation = worldFlat;
-        }
-    }
-    
 }
