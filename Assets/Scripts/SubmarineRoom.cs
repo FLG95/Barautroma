@@ -22,7 +22,7 @@ public class SubmarineRoom : MonoBehaviour
 
     [Header("Mode manuel (optionnel / debug)")]
     private bool isFlooding = false;
-    [SerializeField] private float manualFloodRate = 5f;
+    [SerializeField] private float manualFloodRate = 10f;
 
     private float emptyLocalY;
     private float maxHeight;
@@ -168,6 +168,46 @@ public class SubmarineRoom : MonoBehaviour
     public void AddWater(float amount)
     {
         currentWater = Mathf.Clamp(currentWater + amount, 0f, volume);
+    }
+    
+    public float GetEmptyLocalYIn(Transform referenceSpace)
+    {
+        if (waterPlane == null) return referenceSpace.InverseTransformPoint(transform.position).y;
+
+        Vector3 localEmptyPos = new Vector3(waterPlane.localPosition.x, emptyLocalY, waterPlane.localPosition.z);
+        Vector3 worldEmptyPos = waterPlane.parent != null
+            ? waterPlane.parent.TransformPoint(localEmptyPos)
+            : localEmptyPos;
+
+        return referenceSpace.InverseTransformPoint(worldEmptyPos).y;
+    }
+
+    public float GetMaxLocalYIn(Transform referenceSpace)
+    {
+        Vector3 worldMaxPos = fullLocalY != null ? fullLocalY.position : transform.position;
+        return referenceSpace.InverseTransformPoint(worldMaxPos).y;
+    }
+
+    public float GetWaterLocalYIn(Transform referenceSpace)
+    {
+        Vector3 worldPos = waterPlane != null ? waterPlane.position : transform.position;
+        return referenceSpace.InverseTransformPoint(worldPos).y;
+    }
+    
+    public void ApplyWaterVisual()
+    {
+        if (waterPlane == null || fullLocalY == null) return;
+
+        currentWater = Mathf.Clamp(currentWater, 0f, volume);
+        floodLevel = volume > 0f ? currentWater / volume : 0f;
+
+        Vector3 pos = waterPlane.localPosition;
+        pos.y = Mathf.Lerp(emptyLocalY, maxHeight, floodLevel);
+        waterPlane.localPosition = pos;
+
+        bool hasWater = floodLevel > 0.001f;
+        if (waterPlane.gameObject.activeSelf != hasWater)
+            waterPlane.gameObject.SetActive(hasWater);
     }
     
 }

@@ -3,14 +3,17 @@ using UnityEngine;
 public class WaterDoor : MonoBehaviour
 {
     public enum DoorType { Sliding, Rotating }
-
+    
+    [SerializeField]
+    private Transform submarineRoot;
+    
     [Header("Salles reliées")]
     public SubmarineRoom roomA;
     public SubmarineRoom roomB;
 
     [Header("État de la porte")]
     public bool isOpen = false;
-    public float flowRate = 8f; // m³/s par mètre d'écart de hauteur
+    public float flowRate = 10f; // m³/s par mètre d'écart de hauteur
 
     [Header("Seuil de la porte (optionnel)")]
     [Tooltip("Hauteur Y du bas de la porte : l'eau ne passe que si elle dépasse ce niveau")]
@@ -45,7 +48,7 @@ public class WaterDoor : MonoBehaviour
         closedLocalRot = doorLeaf.localRotation;
     }
 
-    private void Update()
+    private void LateUpdate()
     {
         UpdateDoorMovement();
         UpdateWaterTransfer();
@@ -72,27 +75,55 @@ public class WaterDoor : MonoBehaviour
     {
         if (!isOpen || roomA == null || roomB == null) return;
 
-        float waterYA = roomA.currentWater > 0.001f ? roomA.GetWaterWorldY() : roomA.GetEmptyWorldY();
-        float waterYB = roomB.currentWater > 0.001f ? roomB.GetWaterWorldY() : roomB.GetEmptyWorldY();
+        // Utilise la racine du sous-marin comme repère commun (indépendant du tangage)
+        Transform refSpace = submarineRoot != null ? submarineRoot : transform.root;
 
-        float thresholdY = doorBottomThreshold != null ? doorBottomThreshold.position.y : float.MinValue;
+        float minA = roomA.GetEmptyLocalYIn(refSpace);
+        float maxA = roomA.GetMaxLocalYIn(refSpace);
+        float heightA = Mathf.Max(0.001f, maxA - minA);
+        float areaA = roomA.volume / heightA;
+
+        float minB = roomB.GetEmptyLocalYIn(refSpace);
+        float maxB = roomB.GetMaxLocalYIn(refSpace);
+        float heightB = Mathf.Max(0.001f, maxB - minB);
+        float areaB = roomB.volume / heightB;
+
+        float thresholdY = doorBottomThreshold != null
+            ? refSpace.InverseTransformPoint(doorBottomThreshold.position).y
+            : float.MinValue;
+
+        float waterYA = roomA.currentWater > 0.001f ? roomA.GetWaterLocalYIn(refSpace) : minA;
+        float waterYB = roomB.currentWater > 0.001f ? roomB.GetWaterLocalYIn(refSpace) : minB;
 
         if (waterYA <= thresholdY && waterYB <= thresholdY) return;
 
-        float heightDiff = waterYA - waterYB;
-        if (Mathf.Abs(heightDiff) < 0.01f) return;
+        float totalVolume = roomA.currentWater + roomB.currentWater;
+        float low = Mathf.Min(minA, minB);
+        float high = Mathf.Max(maxA, maxB);
 
-        SubmarineRoom source = heightDiff > 0 ? roomA : roomB;
-        SubmarineRoom target = heightDiff > 0 ? roomB : roomA;
+        for (int i = 0; i < 16; i++)
+        {
+            float mid = (low + high) * 0.5f;
+            float volAtMid =
+                Mathf.Clamp(mid - minA, 0f, heightA) * areaA +
+                Mathf.Clamp(mid - minB, 0f, heightB) * areaB;
 
-        if (source.GetWaterWorldY() <= thresholdY) return;
-        if (target.currentWater >= target.volume) return;
+            if (volAtMid < totalVolume)
+                low = mid;
+            else
+                high = mid;
+        }
 
-        float transfer = Mathf.Abs(heightDiff) * flowRate * Time.deltaTime;
-        transfer = Mathf.Min(transfer, source.currentWater, target.volume - target.currentWater);
+        float targetY = (low + high) * 0.5f;
+        float targetWaterA = Mathf.Clamp(targetY - minA, 0f, heightA) * areaA;
+        float targetWaterB = Mathf.Clamp(targetY - minB, 0f, heightB) * areaB;
 
-        source.AddWater(-transfer);
-        target.AddWater(transfer);
+        float maxStep = flowRate * Time.deltaTime;
+        roomA.currentWater = Mathf.MoveTowards(roomA.currentWater, targetWaterA, maxStep);
+        roomB.currentWater = Mathf.MoveTowards(roomB.currentWater, targetWaterB, maxStep);
+        
+        roomA.ApplyWaterVisual();
+        roomB.ApplyWaterVisual();
     }
 
     [ContextMenu("Ouvrir / Fermer la porte")]
