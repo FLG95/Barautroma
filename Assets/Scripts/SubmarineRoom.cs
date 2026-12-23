@@ -24,6 +24,16 @@ public class SubmarineRoom : MonoBehaviour
     private bool isFlooding = false;
     [SerializeField] private float manualFloodRate = 10f;
 
+    [Header("Slosh (Inertie de l'eau)")]
+    public float sloshStiffness = 12f;
+    public float sloshDamping = 3.5f;
+    public float maxSloshAngle = 12f;
+
+    private Vector2 _sloshOffset;    // X = tangage, Y = roulis
+    private Vector2 _sloshVelocity;
+    private Vector3 _lastRoomPos;
+    private Quaternion _lastRoomRot;
+    
     private float emptyLocalY;
     private float maxHeight;
 
@@ -41,6 +51,12 @@ public class SubmarineRoom : MonoBehaviour
                 ? waterPlane.parent.InverseTransformPoint(fullLocalY.position).y
                 : fullLocalY.position.y;
         }
+    }
+
+    private void Start()
+    {
+        _lastRoomPos = transform.position;
+        _lastRoomRot = transform.rotation;
     }
 
     private void Update()
@@ -82,6 +98,11 @@ public class SubmarineRoom : MonoBehaviour
         {
             waterPlane.gameObject.SetActive(hasWater);
         }
+    }
+
+    private void LateUpdate()
+    {
+        UpdateWaterSlosh();
     }
 
     public float GetWaterWorldY()
@@ -208,6 +229,35 @@ public class SubmarineRoom : MonoBehaviour
         bool hasWater = floodLevel > 0.001f;
         if (waterPlane.gameObject.activeSelf != hasWater)
             waterPlane.gameObject.SetActive(hasWater);
+    }
+    
+    private void UpdateWaterSlosh()
+    {
+        // Détecter l'accélération / rotation brusque de la salle
+        Vector3 vel = (transform.position - _lastRoomPos) / Mathf.Max(Time.deltaTime, 0.0001f);
+        Quaternion deltaRot = transform.rotation * Quaternion.Inverse(_lastRoomRot);
+        deltaRot.ToAngleAxis(out float angle, out Vector3 axis);
+        if (angle > 180f) angle -= 360f;
+
+        _lastRoomPos = transform.position;
+        _lastRoomRot = transform.rotation;
+
+        // Impulsion opposée au mouvement (l'eau "reste en arrière")
+        Vector3 localImpulse = transform.InverseTransformDirection(axis * angle * 0.02f);
+        _sloshVelocity.x += localImpulse.x;
+        _sloshVelocity.y += localImpulse.z;
+
+        // Ressort amorti qui ramène la surface vers l'horizontale
+        _sloshVelocity += (-_sloshOffset * sloshStiffness - _sloshVelocity * sloshDamping) * Time.deltaTime;
+        _sloshOffset += _sloshVelocity * Time.deltaTime;
+        _sloshOffset = Vector2.ClampMagnitude(_sloshOffset, maxSloshAngle);
+
+        // Appliquer une rotation inverse à celle du sous-marin (pour rester à plat) + le slosh
+        if (waterPlane != null)
+        {
+            Quaternion worldFlat = Quaternion.Euler(_sloshOffset.x, transform.eulerAngles.y, _sloshOffset.y);
+            waterPlane.rotation = worldFlat;
+        }
     }
     
 }

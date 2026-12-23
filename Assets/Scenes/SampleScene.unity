@@ -4360,7 +4360,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a2a5234f30bd86648803b603b7ee1257, type: 3}
   m_Name: 
   m_EditorClassIdentifier: '::'
-  submarineRoot: {fileID: 0}
+  submarineRoot: {fileID: 1520887723}
   roomA: {fileID: 1339519465}
   roomB: {fileID: 130144330}
   isOpen: 0
@@ -5582,7 +5582,7 @@ Transform:
   m_GameObject: {fileID: 1008071301}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -0.14999866, y: 52.220985, z: -26.96368}
+  m_LocalPosition: {x: -0.14999866, y: 52.220985, z: 4.0363197}
   m_LocalScale: {x: 5, y: 5, z: 5}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -6733,7 +6733,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 73afaaef0fd1b3d4f9b5e6d9b8ec757f, type: 2}
+  - {fileID: 2100000, guid: b632ce0fd4230eb4ca4a474d4fa14358, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -8433,6 +8433,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2385616ea1e480543b861f98648ab445, type: 3}
   m_Name: 
   m_EditorClassIdentifier: '::'
+--- !u!4 &1520887723 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 8909256526329478022, guid: 758577facb0bf9346abb49167e41ce0e, type: 3}
+  m_PrefabInstance: {fileID: 1129816202125695097}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &1526290113
 GameObject:
   m_ObjectHideFlags: 0
@@ -8499,7 +8504,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a2a5234f30bd86648803b603b7ee1257, type: 3}
   m_Name: 
   m_EditorClassIdentifier: '::'
-  submarineRoot: {fileID: 0}
+  submarineRoot: {fileID: 1520887723}
   roomA: {fileID: 1739794043}
   roomB: {fileID: 602958659}
   isOpen: 0
@@ -11893,6 +11898,10 @@ PrefabInstance:
       value: 10
       objectReference: {fileID: 0}
     - target: {fileID: 1317893160974674864, guid: 758577facb0bf9346abb49167e41ce0e, type: 3}
+      propertyPath: floodLevel
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1317893160974674864, guid: 758577facb0bf9346abb49167e41ce0e, type: 3}
       propertyPath: fullLocalY
       value: 
       objectReference: {fileID: 1389965060}
@@ -11904,6 +11913,10 @@ PrefabInstance:
       propertyPath: waterPlane
       value: 
       objectReference: {fileID: 458616267}
+    - target: {fileID: 1317893160974674864, guid: 758577facb0bf9346abb49167e41ce0e, type: 3}
+      propertyPath: currentWater
+      value: 100
+      objectReference: {fileID: 0}
     - target: {fileID: 1317893160974674864, guid: 758577facb0bf9346abb49167e41ce0e, type: 3}
       propertyPath: manualFloodRate
       value: 10

@@ -18,6 +18,11 @@ Shader "Custom/RisingInteriorWater"
 
         [Header(Roof Clip)]
         _RoofMargin ("Roof Clip Margin", Range(0.0, 0.3)) = 0.05
+
+        [Header(Room Bounds Clip)]
+        _RoomCenterLocal ("Room Center (Sub Local)", Vector) = (0, 0, 0, 0)
+        _RoomHalfSize ("Room Half Size", Vector) = (10, 10, 10, 0)
+        _UseRoomBounds ("Use Room Bounds Clip (0 or 1)", Float) = 0
     }
 
     SubShader
@@ -34,7 +39,7 @@ Shader "Custom/RisingInteriorWater"
             Blend SrcAlpha OneMinusSrcAlpha
             ZWrite Off
             ZTest LEqual
-            Cull Off // Visible du dessus ET du dessous (quand tu es submergé)
+            Cull Off
 
             HLSLPROGRAM
             #pragma vertex vert
@@ -57,6 +62,10 @@ Shader "Custom/RisingInteriorWater"
                 float _WaveSpeed;
 
                 float _RoofMargin;
+
+                float4 _RoomCenterLocal;
+                float4 _RoomHalfSize;
+                float _UseRoomBounds;
             CBUFFER_END
 
             TEXTURE2D(_RoofHeightMap);
@@ -81,7 +90,7 @@ Shader "Custom/RisingInteriorWater"
                 Varyings OUT;
                 float3 posWS = TransformObjectToWorld(IN.positionOS.xyz);
 
-                // Vagues en world space pour que tous les étages restent raccordés
+                // Vagues en world space (restent raccordées entre toutes les salles)
                 float wave = sin(posWS.x * _WaveFrequency + _Time.y * _WaveSpeed)
                            - cos(posWS.z * _WaveFrequency * 0.8 + _Time.y * _WaveSpeed * 1.1);
                 posWS.y += wave * _WaveHeight;
@@ -95,22 +104,25 @@ Shader "Custom/RisingInteriorWater"
 
             half4 frag(Varyings IN) : SV_Target
             {
-                
-                
-                // --- 1. COUPURE PAR LE TOIT (fonctionne sur tous les axes) ---
+                // Position du pixel en espace local du sous-marin
+                float3 waterLocalPos = mul(_SubWorldToLocal, float4(IN.positionWS, 1.0)).xyz;
+
+                // --- 0. COUPURE PAR LES MURS DE LA SALLE (évite que l'eau inclinée ne traverse les cloisons) ---
+                if (_UseRoomBounds > 0.5)
+                {
+                    float3 delta = abs(waterLocalPos - _RoomCenterLocal.xyz);
+                    clip(_RoomHalfSize.xyz - delta);
+                }
+
+                // --- 1. COUPURE PAR LE TOIT ---
                 float4 roofClip = mul(_RoofCamVP, float4(IN.positionWS, 1.0));
                 float2 roofUV = (roofClip.xy / roofClip.w) * 0.5 + 0.5;
 
-                // Hors du cadre de la caméra du toit -> on coupe
                 if (roofUV.x < 0.0 || roofUV.x > 1.0 || roofUV.y < 0.0 || roofUV.y > 1.0)
                     discard;
 
                 float roofLocalY = SAMPLE_TEXTURE2D(_RoofHeightMap, sampler_RoofHeightMap, roofUV).r;
-                float waterLocalY = mul(_SubWorldToLocal, float4(IN.positionWS, 1.0)).y;
-                
-                
-                // Si le pixel d'eau dépasse le toit en espace local du sous-marin -> on coupe
-                clip(roofLocalY - _RoofMargin - waterLocalY);
+                clip(roofLocalY - _RoofMargin - waterLocalPos.y);
 
                 // --- 2. RENDU DE L'EAU ---
                 float2 screenUV = GetNormalizedScreenSpaceUV(IN.positionHCS);
@@ -125,7 +137,7 @@ Shader "Custom/RisingInteriorWater"
                                 - cos(IN.positionWS.z * 6.0 - _Time.y * _FoamSpeed * 0.9);
                 float adjustedFoamDist = _FoamDistance + foamNoise * 0.03;
                 float foamMask = 1.0 - smoothstep(0.0, max(0.001, adjustedFoamDist), waterDepth);
-                
+
                 return lerp(waterColor, _FoamColor, saturate(foamMask));
             }
             ENDHLSL
