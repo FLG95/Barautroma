@@ -1363,11 +1363,6 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1.75, y: 2.1999998, z: 0.25}
   m_Center: {x: 0, y: 0, z: 0}
---- !u!4 &249115823 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 5362681706977309344, guid: 12cb37cbb927100439c23264bdddc623, type: 3}
-  m_PrefabInstance: {fileID: 4536612509860394430}
-  m_PrefabAsset: {fileID: 0}
 --- !u!1 &273149205
 GameObject:
   m_ObjectHideFlags: 0
@@ -5641,7 +5636,7 @@ Transform:
   m_GameObject: {fileID: 1008071301}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -0.14999866, y: 52.220985, z: -0.063682556}
+  m_LocalPosition: {x: -0.14999866, y: 52.220985, z: -35.36368}
   m_LocalScale: {x: 5, y: 5, z: 5}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -6137,7 +6132,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 73afaaef0fd1b3d4f9b5e6d9b8ec757f, type: 2}
+  - {fileID: 2100000, guid: b632ce0fd4230eb4ca4a474d4fa14358, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -11224,7 +11219,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 204500050122693086, guid: 758577facb0bf9346abb49167e41ce0e, type: 3}
       propertyPath: manualFloodRate
-      value: 10
+      value: 15
       objectReference: {fileID: 0}
     - target: {fileID: 483378433948471236, guid: 758577facb0bf9346abb49167e41ce0e, type: 3}
       propertyPath: showGizmos
@@ -11252,7 +11247,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1317893160974674864, guid: 758577facb0bf9346abb49167e41ce0e, type: 3}
       propertyPath: manualFloodRate
-      value: 10
+      value: 15
       objectReference: {fileID: 0}
     - target: {fileID: 2818924072291857611, guid: 758577facb0bf9346abb49167e41ce0e, type: 3}
       propertyPath: playerCameraPos
@@ -11276,7 +11271,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4398847862448768145, guid: 758577facb0bf9346abb49167e41ce0e, type: 3}
       propertyPath: manualFloodRate
-      value: 10
+      value: 15
       objectReference: {fileID: 0}
     - target: {fileID: 4647839372076189928, guid: 758577facb0bf9346abb49167e41ce0e, type: 3}
       propertyPath: m_IsActive
@@ -11296,7 +11291,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4703306475130725911, guid: 758577facb0bf9346abb49167e41ce0e, type: 3}
       propertyPath: manualFloodRate
-      value: 10
+      value: 15
       objectReference: {fileID: 0}
     - target: {fileID: 5874608063367338007, guid: 758577facb0bf9346abb49167e41ce0e, type: 3}
       propertyPath: m_Name
@@ -11316,7 +11311,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 6066407166753232093, guid: 758577facb0bf9346abb49167e41ce0e, type: 3}
       propertyPath: manualFloodRate
-      value: 10
+      value: 15
       objectReference: {fileID: 0}
     - target: {fileID: 7024084318433028611, guid: 758577facb0bf9346abb49167e41ce0e, type: 3}
       propertyPath: m_IsActive
@@ -11523,10 +11518,6 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1460826053}
     m_Modifications:
-    - target: {fileID: 388508943434648703, guid: 12cb37cbb927100439c23264bdddc623, type: 3}
-      propertyPath: visual
-      value: 
-      objectReference: {fileID: 249115823}
     - target: {fileID: 5649705574810925758, guid: 12cb37cbb927100439c23264bdddc623, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0

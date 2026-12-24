@@ -61,7 +61,6 @@ public class WaterDoor : MonoBehaviour
         _openingSize.x = Visual.localScale.x;
         _openingSize.y = Visual.localScale.y;
         _doorThickness = Visual.localScale.z;
-        Debug.Log(_openingSize);
 
     }
 
@@ -81,7 +80,6 @@ public class WaterDoor : MonoBehaviour
             float dist = doorType == DoorType.Sliding
                 ? Vector3.Distance(visual.localPosition, _closedLocalPos)
                 : Quaternion.Angle(visual.localRotation, _closedLocalRot);
-            Debug.Log($"[WaterDoor] Fermeture en cours, reste: {dist:F3}");
         }
     }
 

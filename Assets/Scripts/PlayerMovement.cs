@@ -125,7 +125,7 @@ public class PlayerMovement : MonoBehaviour
                 _pilotingLocalYaw
             );
         }
-        else if (boardedSubmarine != null && !_isSwimming)
+        else if (boardedSubmarine != null)
         {
             float visualSubYaw = boardedSubmarine.GetSubTransform().eulerAngles.y;
             if (!_hasLastVisualSubYaw)
@@ -187,7 +187,7 @@ public class PlayerMovement : MonoBehaviour
             _isSwimmingDown = false;
         }
 
-        if (boardedSubmarine != null && !_isSwimming)
+        if (boardedSubmarine != null)
         {
             Rigidbody subRb = boardedSubmarine.GetSubRigidbody();
             Transform subTransform = boardedSubmarine.GetSubTransform();
@@ -222,7 +222,12 @@ public class PlayerMovement : MonoBehaviour
                 Vector3 drift = actualLocalPos - _localSubPos;
 
                 // Resynchronise Y librement si au sol (le sol porte le joueur)
-                if (_isGrounded && _localVelocity.y <= 0f && !_isExitingSlope)
+                if (!_isSwimming && _isGrounded && _localVelocity.y <= 0f && !_isExitingSlope)
+                {
+                    _localSubPos.y = actualLocalPos.y;
+                }
+                // En nage, si un plafond ou un plancher bloque le joueur sur Y, on resynchronise aussi
+                else if (_isSwimming && Mathf.Abs(drift.y) > 0.05f)
                 {
                     _localSubPos.y = actualLocalPos.y;
                 }
@@ -237,7 +242,11 @@ public class PlayerMovement : MonoBehaviour
             }
 
             // 4. Gravité locale
-            if (_isGrounded && _localVelocity.y <= 0f && !_isExitingSlope)
+            if (_isSwimming)
+            {
+                // Pas de gravité en nage
+            }
+            else if (_isGrounded && _localVelocity.y <= 0f && !_isExitingSlope)
             {
                 _localVelocity.y = -1.5f;
             }
@@ -269,7 +278,25 @@ public class PlayerMovement : MonoBehaviour
         // On désactive le damping global de Unity (on gère le freinage en local juste après)
         _rb.linearDamping = 0f;
         _rb.useGravity = false;
+        
+        if (_isSwimming)
+        {
+            _moveSpeed = _isSprinting ? swimSprintSpeed : swimSpeed;
 
+            Vector3 worldSwimDir = cameraTransform.forward * _moveInput.y + cameraTransform.right * _moveInput.x;
+            Vector3 localSwimDir = subTransform.InverseTransformDirection(worldSwimDir);
+
+            float verticalDir = 0f;
+            if (_isSwimmingUp) verticalDir += 1f;
+            if (_isSwimmingDown) verticalDir -= 1f;
+            localSwimDir.y += verticalDir;
+
+            if (localSwimDir.sqrMagnitude > 0.001f)
+                _localVelocity += localSwimDir.normalized * (_moveSpeed * 10f * Time.fixedDeltaTime);
+
+            return;
+        }
+        
         _moveSpeed = _isSprinting ? runspeed : walkspeed;
 
         // Convertit la direction de marche (orientation.forward / right) dans le repère local du sous-marin
@@ -297,6 +324,18 @@ public class PlayerMovement : MonoBehaviour
 
     private void ApplyLocalDragAndSpeedControl()
     {
+        if (_isSwimming)
+        {
+            _localVelocity = Vector3.Lerp(_localVelocity, Vector3.zero, waterDrag * Time.fixedDeltaTime);
+            if (_moveInput.sqrMagnitude < 0.01f && !_isSwimmingUp && !_isSwimmingDown && _localVelocity.sqrMagnitude < 0.0025f)
+                _localVelocity = Vector3.zero;
+
+            if (_localVelocity.magnitude > _moveSpeed)
+                _localVelocity = _localVelocity.normalized * _moveSpeed;
+
+            return;
+        }
+        
         // 1. Freinage horizontal (X et Z locaux uniquement, jamais sur Y pour ne pas freiner le saut/chute)
         if (_isGrounded)
         {
