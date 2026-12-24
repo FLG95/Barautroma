@@ -2,46 +2,48 @@ using UnityEngine;
 
 public class WaterDoor : MonoBehaviour
 {
-    public enum DoorType { Sliding, Rotating }
-
-    [Header("Référence simulation")]
-    public SubmarineWaterGrid waterGrid;
-    public Vector2 openingSize = new Vector2(1.4f, 2.2f);
-    public float doorThickness = 0.35f;
-
-    [Header("État")]
-    public bool isOpen = false;
-
+    private SubmarineWaterGrid waterGrid;
+    
     [Header("Animation physique")]
-    public DoorType doorType = DoorType.Sliding;
-    public Transform doorLeaf;
-    public float openSpeed = 3f;
-    public Vector3 slideOffset = new Vector3(0f, 2.2f, 0f);
-    public Vector3 openRotationEuler = new Vector3(0f, 90f, 0f);
+    [SerializeField] private DoorType doorType = DoorType.Sliding;
+    [SerializeField] private Transform visual;
+    [SerializeField] private float openSpeed = 3f;
+    [SerializeField] private Vector3 openRotationEuler = new (0f, 90f, 0f);
     
     [Header("Tolérance fermeture")]
-    public float closePositionEpsilon = 0.1f; // En mètres (pour Sliding)
-    public float closeAngleEpsilon = 1.5f;     // En degrés (pour Rotating)
+    [SerializeField] private float closePositionEpsilon = 0.1f; // En mètres (pour Sliding)
+    [SerializeField] private float closeAngleEpsilon = 1.5f;     // En degrés (pour Rotating)
 
     [Header("Animation")]
-    public float animationDuration = 0.6f; // Durée EXACTE en secondes pour ouvrir/fermer
-    private float _animProgress = 0f;      // 0 = fermé, 1 = ouvert
+    [SerializeField] private float animationDuration = 0.6f; // Durée EXACTE en secondes pour ouvrir/fermer
+    [SerializeField, Range(0f, 0.3f)] private float openHeightRatio = 0.05f; // 5% de la hauteur reste visible
+    
+    private float _animProgress; // 0 = fermé, 1 = ouvert
     
     private bool _lastGridOpenState;
     private Vector3 _closedLocalPos;
     private Quaternion _closedLocalRot;
+    private Vector3 _closedLocalScale;
     private bool _lastOpenState;
 
     private PlayerMovement _currentPlayer;
     private bool _wasInteracting;
-
+    private Vector2 _openingSize;
+    private float _doorThickness;
+    private bool _isOpen;
+    private enum DoorType { Sliding, Rotating }
     
+    public Vector2 GetOpeningSize()
+    {
+        Transform Visual = transform.parent.Find("Visual").GetComponent<Transform>();
+        return new Vector2(Visual.localScale.x, Visual.localScale.y);
+    }
     
     private void Awake()
     {
-        if (doorLeaf == null) doorLeaf = transform;
-        _closedLocalPos = doorLeaf.localPosition;
-        _closedLocalRot = doorLeaf.localRotation;
+        _closedLocalPos = visual.localPosition;
+        _closedLocalRot = visual.localRotation;
+        _closedLocalScale = visual.localScale;
 
         var manager = GetComponentInParent<SubmarineBuilderManager>();
         if (manager != null)
@@ -53,7 +55,14 @@ public class WaterDoor : MonoBehaviour
         _lastGridOpenState = IsPhysicallyOpen();
         SyncDoorWithGrid(_lastGridOpenState);
         
-        _animProgress = isOpen ? 1f : 0f;
+        _animProgress = _isOpen ? 1f : 0f;
+
+        Transform Visual = transform.parent.Find("Visual").GetComponent<Transform>();
+        _openingSize.x = Visual.localScale.x;
+        _openingSize.y = Visual.localScale.y;
+        _doorThickness = Visual.localScale.z;
+        Debug.Log(_openingSize);
+
     }
 
     private void Update()
@@ -67,11 +76,11 @@ public class WaterDoor : MonoBehaviour
             _lastGridOpenState = physicallyOpen;
             SyncDoorWithGrid(physicallyOpen);
         }
-        if (!isOpen && IsPhysicallyOpen())
+        if (!_isOpen && IsPhysicallyOpen())
         {
             float dist = doorType == DoorType.Sliding
-                ? Vector3.Distance(doorLeaf.localPosition, _closedLocalPos)
-                : Quaternion.Angle(doorLeaf.localRotation, _closedLocalRot);
+                ? Vector3.Distance(visual.localPosition, _closedLocalPos)
+                : Quaternion.Angle(visual.localRotation, _closedLocalRot);
             Debug.Log($"[WaterDoor] Fermeture en cours, reste: {dist:F3}");
         }
     }
@@ -84,12 +93,12 @@ public class WaterDoor : MonoBehaviour
     private void SyncDoorWithGrid(bool gridIsOpen)
     {
         if (waterGrid != null)
-            waterGrid.SetDoorState(transform, openingSize, doorThickness, gridIsOpen);
+            waterGrid.SetDoorState(transform, _openingSize, _doorThickness, gridIsOpen);
     }
 
     private void UpdateDoorMovement()
     {
-        float target = isOpen ? 1f : 0f;
+        float target = _isOpen ? 1f : 0f;
         float step = Time.deltaTime / Mathf.Max(0.05f, animationDuration);
         _animProgress = Mathf.MoveTowards(_animProgress, target, step);
 
@@ -98,12 +107,18 @@ public class WaterDoor : MonoBehaviour
 
         if (doorType == DoorType.Sliding)
         {
-            doorLeaf.localPosition = Vector3.Lerp(_closedLocalPos, _closedLocalPos + slideOffset, smoothT);
+            float minScaleY = _closedLocalScale.y * openHeightRatio;
+            float scaleY = Mathf.Lerp(_closedLocalScale.y, minScaleY, smoothT);
+            visual.localScale = new Vector3(_closedLocalScale.x, scaleY, _closedLocalScale.z);
+
+            // Remonte le centre de la moitié de la hauteur perdue pour garder le haut collé au plafond
+            float yOffset = (_closedLocalScale.y - scaleY) * 0.5f;
+            visual.localPosition = _closedLocalPos + new Vector3(0f, yOffset, 0f);    
         }
         else
         {
             Quaternion openRot = _closedLocalRot * Quaternion.Euler(openRotationEuler);
-            doorLeaf.localRotation = Quaternion.Slerp(_closedLocalRot, openRot, smoothT);
+            visual.localRotation = Quaternion.Slerp(_closedLocalRot, openRot, smoothT);
         }
     }
     
@@ -132,6 +147,6 @@ public class WaterDoor : MonoBehaviour
     }
 
     [ContextMenu("Ouvrir / Fermer la porte")]
-    public void ToggleDoor() => isOpen = !isOpen;
-    public void SetOpen(bool open) => isOpen = open;
+    public void ToggleDoor() => _isOpen = !_isOpen;
+    public void SetOpen(bool open) => _isOpen = open;
 }

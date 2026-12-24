@@ -194,7 +194,7 @@ public class SubmarineBuilderManager : MonoBehaviour
         if (Mathf.Abs(doorPlanePos - planePos) > planeTolerance + wallThickness)
             return false;
 
-        Vector2 halfOpen = door.openingSize * 0.5f;
+        Vector2 halfOpen = door.GetOpeningSize() * 0.5f;
 
         if (thinAxis == 0)
         {
