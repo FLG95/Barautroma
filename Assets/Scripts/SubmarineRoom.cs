@@ -23,6 +23,7 @@ public class SubmarineRoom : MonoBehaviour
     [SerializeField] private float manualFloodRate = 10f;
 
     private BoxCollider _roomTrigger;
+    private SubmarineNavigation _sub;
 
     private void Awake()
     {
@@ -34,6 +35,8 @@ public class SubmarineRoom : MonoBehaviour
             if (manager != null)
                 waterGrid = manager.GetWaterGridAtWorldPos(transform.position);
         }
+
+        _sub = GetComponentInParent<SubmarineNavigation>();
     }
 
     private void FixedUpdate()
@@ -138,7 +141,12 @@ public class SubmarineRoom : MonoBehaviour
         if (other.CompareTag("Player"))
         {
             var movement = other.GetComponent<PlayerMovement>();
-            if (movement != null) movement.SetSubmarineRoom(this);
+            if (movement != null)
+            {
+                movement.SetSubmarineRoom(this);
+                Debug.Log(_sub);
+                movement.SetBoardedSubmarine(_sub);
+            }
 
             var underwater = other.GetComponent<UnderwaterEnvironmentController>();
             if (underwater != null) underwater.SetCurrentRoom(this);
@@ -150,7 +158,10 @@ public class SubmarineRoom : MonoBehaviour
         if (other.CompareTag("Player"))
         {
             var movement = other.GetComponent<PlayerMovement>();
-            if (movement != null) movement.ClearCurrentRoom(this);
+            if (movement != null)
+            {
+                movement.ClearCurrentRoom(this);
+            }
 
             var underwater = other.GetComponent<UnderwaterEnvironmentController>();
             if (underwater != null) underwater.ClearCurrentRoom(this);
@@ -173,5 +184,10 @@ public class SubmarineRoom : MonoBehaviour
     {
         if (waterGrid != null)
             waterGrid.AddWaterAtWorldPos(transform.position, amount);
+    }
+
+    public void SetSubmarine(SubmarineNavigation sub)
+    {
+        _sub = sub;
     }
 }

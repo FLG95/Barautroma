@@ -373,12 +373,16 @@ public class SubmarineNavigation : MonoBehaviour
     void OnCollisionEnter(Collision collision)
     {
         ContactPoint contact = collision.GetContact(0);
-        if (contact.thisCollider.TryGetComponent<SubmarineHull>(out var hull))
+
+        if (collision.gameObject.layer == LayerMask.NameToLayer("Player"))
+        {
+            
+        }
+        else if (contact.thisCollider.TryGetComponent<SubmarineHull>(out var hull))
         {
             hull.HandleImpact(collision.relativeVelocity.magnitude, contact.point, contact.normal);
         }
     }
-    
 
     private void ApplyFloodingGravity()
     {

@@ -436,7 +436,6 @@ MonoBehaviour:
   fogOverlay: {fileID: 0}
   underwaterVolume: {fileID: 0}
   cameraTransform: {fileID: 3073691237525957311}
-  submarineFlooding: {fileID: 0}
   isInsideSubmarine: 1
   useOceanSurfaceY: 0
   oceanSurfaceY: 0

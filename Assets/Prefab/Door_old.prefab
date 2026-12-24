@@ -109,7 +109,7 @@ GameObject:
   m_Component:
   - component: {fileID: 6757040962011347809}
   m_Layer: 7
-  m_Name: SasDoor
+  m_Name: Door_old
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0

@@ -77,7 +77,7 @@ GameObject:
   m_Component:
   - component: {fileID: 357498075672614878}
   m_Layer: 7
-  m_Name: Sas
+  m_Name: Sas_old
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0

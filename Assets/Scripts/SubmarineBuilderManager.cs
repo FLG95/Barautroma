@@ -484,7 +484,7 @@ public class SubmarineBuilderManager : MonoBehaviour
             floorBounds.Encapsulate(c + half);
         }
 
-        float pad = 0.25f;
+        float pad = Mathf.Max(waterCellSize * 1.5f, wallThickness + waterCellSize);       
         float floorTopY = minY + wallThickness * 0.5f + 0.02f;
         float ceilingBottomY = maxY - wallThickness * 0.5f - 0.02f;
 

@@ -595,7 +595,6 @@ public class PlayerMovement : MonoBehaviour
         {
             _isInteracting = false;
             _rb.position = destination.position;
-            //transform.SetPositionAndRotation(destination.position, destination.rotation);
         }
     }
 
@@ -739,6 +738,13 @@ public class PlayerMovement : MonoBehaviour
         boardedSubmarine = sub;
         _hasLocalSubPos = false;
         _hasLastVisualSubYaw = false;
+        
+        // Synchronisation immédiate (évite la frame de décalage avec Update/FixedUpdate)
+        if (_underwaterEnvironmentController != null)
+            _underwaterEnvironmentController.SetIsInsideSubmarine(sub != null);
+
+        if (sub == null)
+            _isSwimming = true; // Dehors = dans l'océan immédiatement
     }
 
     private bool IsFlooded()
@@ -771,6 +777,9 @@ public class PlayerMovement : MonoBehaviour
         if (_currentRoom == room)
         {
             _currentRoom = null;
+            _underwaterEnvironmentController.ClearCurrentRoom(room);
+            SetBoardedSubmarine(null);
+            
         }
     }
 
