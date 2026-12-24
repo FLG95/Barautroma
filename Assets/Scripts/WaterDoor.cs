@@ -52,16 +52,14 @@ public class WaterDoor : MonoBehaviour
 
     private void Start()
     {
-        _lastGridOpenState = IsPhysicallyOpen();
-        SyncDoorWithGrid(_lastGridOpenState);
-        
-        _animProgress = _isOpen ? 1f : 0f;
-
         Transform Visual = transform.parent.Find("Visual").GetComponent<Transform>();
         _openingSize.x = Visual.localScale.x;
         _openingSize.y = Visual.localScale.y;
         _doorThickness = Visual.localScale.z;
-
+        
+        _animProgress = _isOpen ? 1f : 0f;
+        _lastGridOpenState = IsPhysicallyOpen();
+        SyncDoorWithGrid(_lastGridOpenState);
     }
 
     private void Update()

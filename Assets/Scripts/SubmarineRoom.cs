@@ -5,7 +5,6 @@ public class SubmarineRoom : MonoBehaviour
 {
     [Header("Simulation d'eau")]
     public SubmarineWaterGrid waterGrid;
-    public float maxWaterHeight = 2.5f; // Hauteur plafond utilisée pour calculer floodLevel (0..1)
 
     [Header("État (lecture seule, calculé depuis la grille)")]
     public float currentWater = 0f;
@@ -73,12 +72,6 @@ public class SubmarineRoom : MonoBehaviour
             waterGrid.AddWaterAtWorldPos(transform.position, -pumpPower * Time.fixedDeltaTime);
         }
         
-        foreach (var breach in activeBreaches)
-        {
-            if (breach != null)
-                waterGrid.AddWaterAtWorldPos(breach.transform.position, breach.leakRate * Time.fixedDeltaTime);
-        }
-
         // 3. Met à jour la lecture du niveau d'eau de la salle depuis la grille
         SampleWaterFromGrid();
     }
@@ -108,7 +101,7 @@ public class SubmarineRoom : MonoBehaviour
             for (int x = xMin; x <= xMax; x++)
             {
                 int i = z * waterGrid.width + x;
-                if (!waterGrid.isSolid[i])
+                if (!waterGrid.isSolid[i] && (waterGrid.isOcean == null || !waterGrid.isOcean[i]))
                 {
                     sum += waterGrid.waterHeight[i];
                     count++;
@@ -118,8 +111,8 @@ public class SubmarineRoom : MonoBehaviour
 
         currentWater = count > 0 ? sum / count : 0f;
 
-        float floorHeight = Mathf.Max(0.1f, waterGrid.floorMaxY - waterGrid.floorMinY);
-        floodLevel = Mathf.Clamp01(currentWater / floorHeight);
+        float maxWaterH = Mathf.Max(0.1f, (waterGrid.floorMaxY - waterGrid.floorMinY) - waterGrid.ceilingMargin);
+        floodLevel = Mathf.Clamp01(currentWater / maxWaterH);        
     }
 
     // Retourne la hauteur d'eau en World Space à l'emplacement du centre de la salle.

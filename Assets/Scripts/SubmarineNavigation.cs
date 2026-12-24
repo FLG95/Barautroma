@@ -27,7 +27,6 @@ public class SubmarineNavigation : MonoBehaviour
     [SerializeField] private SubmarineWaterGrid waterGrid;
     [SerializeField, Range(0f, 1f)] private float sinkThreshold = 0.5f;
     [SerializeField] private float sinkAcceleration = 4f;
-    [SerializeField] private float maxRoomHeight = 2.5f;
 
     private SubmarineRoom[] _rooms;
 
@@ -388,7 +387,7 @@ public class SubmarineNavigation : MonoBehaviour
     {
         if (waterGrid == null) return;
 
-        float floodRatio = waterGrid.GetTotalFloodRatio(maxRoomHeight);
+        float floodRatio = waterGrid.GetTotalFloodRatio();
         if (floodRatio < sinkThreshold) return;
 
         float sinkFactor = Mathf.InverseLerp(sinkThreshold, 1f, floodRatio);
