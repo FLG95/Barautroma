@@ -31,6 +31,7 @@ public class WaterDoor : MonoBehaviour
     private Vector2 _openingSize;
     private float _doorThickness;
     private bool _isOpen;
+    private WaterGap _gap;
     private enum DoorType { Sliding, Rotating }
     
     public Vector2 GetOpeningSize()
@@ -48,6 +49,8 @@ public class WaterDoor : MonoBehaviour
         var manager = GetComponentInParent<SubmarineBuilderManager>();
         if (manager != null)
             waterGrid = manager.GetWaterGridAtWorldPos(transform.position);
+        
+        _gap = GetComponent<WaterGap>();
     }
 
     private void Start()
@@ -79,6 +82,9 @@ public class WaterDoor : MonoBehaviour
                 ? Vector3.Distance(visual.localPosition, _closedLocalPos)
                 : Quaternion.Angle(visual.localRotation, _closedLocalRot);
         }
+        
+        if (_gap != null)
+            _gap.openRatio = Mathf.SmoothStep(0f, 1f, _animProgress);
     }
 
     private bool IsPhysicallyOpen()
