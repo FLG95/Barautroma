@@ -7,7 +7,6 @@ public class SubmarineRoom : MonoBehaviour
     public SubmarineRoomWater roomWater;
 
     [Header("État (lecture seule, synchronisé depuis SubmarineRoomWater)")]
-    public float currentWater = 0f;
     [Range(0f, 1f)] public float floodLevel = 0f;
 
     [Header("Pompe de drainage")]
@@ -20,6 +19,9 @@ public class SubmarineRoom : MonoBehaviour
     [Header("Mode manuel (optionnel / debug)")]
     private bool isFlooding = false;
     [SerializeField] private float manualFloodRate = 10f;
+    
+    [Header("Coque reliée à cette salle")]
+    public List<SubmarineHull> hullSegments = new List<SubmarineHull>();
 
     private SubmarineNavigation _sub;
 
@@ -36,42 +38,32 @@ public class SubmarineRoom : MonoBehaviour
         if (roomWater == null) return;
 
         float dt = Time.fixedDeltaTime;
-        float visualDelta = 0f;
+        float depth = Mathf.Max(0f, -transform.position.y);
 
-        // 1. Apport des brèches actives
-        foreach (var breach in activeBreaches)
+        // 1. Apport de tous les segments de coque endommagés
+        foreach (var hull in hullSegments)
         {
-            if (breach == null) continue;
-            float amount = breach.leakRate * dt;
-            roomWater.AddWater(amount);
-            visualDelta += amount;
+            if (hull == null || !hull.IsLeaking) continue;
+
+            float inflow = hull.GetEffectiveLeakRate(depth, roomWater.FloodRatio) * dt;
+            roomWater.AddWater(inflow);
+
+            if (roomWater.visualGrid != null && inflow > 0.0001f)
+                roomWater.visualGrid.AddWaterAtWorldPos(hull.transform.position, inflow);
         }
 
         // 2. Eau manuelle (debug)
         if (isFlooding)
         {
-            float amount = manualFloodRate * dt;
-            roomWater.AddWater(amount);
-            visualDelta += amount;
+            roomWater.AddWater(manualFloodRate * dt);
         }
 
         // 3. Synchronise la pompe avec SubmarineRoomWater (évite de pomper deux fois)
         roomWater.pumpActive = pumpActive;
         roomWater.pumpRateM3s = pumpPower;
 
-        // 4. Met à jour la grille visuelle si une brèche, le debug ou la pompe modifie l'eau
-        if (roomWater.visualGrid != null)
-        {
-            if (Mathf.Abs(visualDelta) > 0.0001f)
-                roomWater.visualGrid.AddWaterAtWorldPos(transform.position, visualDelta);
-
-            if (pumpActive && roomWater.FloodRatio > 0.001f)
-                roomWater.visualGrid.AddWaterAtWorldPos(transform.position, -pumpPower * dt);
-        }
-
-        // 5. Met à jour la lecture du niveau d'eau pour l'UI et le joueur
+        // 4. Met à jour la lecture du niveau d'eau pour l'UI et le joueur
         floodLevel = roomWater.FloodRatio;
-        currentWater = floodLevel * roomWater.MaxVolume;
     }
 
     // Retourne la hauteur d'eau en World Space.
@@ -133,15 +125,23 @@ public class SubmarineRoom : MonoBehaviour
     public void AddWater(float amount)
     {
         if (roomWater != null)
-        {
             roomWater.AddWater(amount);
-            if (roomWater.visualGrid != null)
-                roomWater.visualGrid.AddWaterAtWorldPos(transform.position, amount);
-        }
     }
 
     public void SetSubmarine(SubmarineNavigation sub)
     {
         _sub = sub;
+    }
+    
+    public void RegisterHull(SubmarineHull hull)
+    {
+        if (hull != null && !hullSegments.Contains(hull))
+            hullSegments.Add(hull);
+    }
+
+    public void UnregisterHull(SubmarineHull hull)
+    {
+        if (hull != null)
+            hullSegments.Remove(hull);
     }
 }

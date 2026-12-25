@@ -7,13 +7,8 @@ public class WaterDoor : MonoBehaviour
     [Header("Animation physique")]
     [SerializeField] private DoorType doorType = DoorType.Sliding;
     [SerializeField] private Transform visual;
-    [SerializeField] private float openSpeed = 3f;
     [SerializeField] private Vector3 openRotationEuler = new (0f, 90f, 0f);
     
-    [Header("Tolérance fermeture")]
-    [SerializeField] private float closePositionEpsilon = 0.1f; // En mètres (pour Sliding)
-    [SerializeField] private float closeAngleEpsilon = 1.5f;     // En degrés (pour Rotating)
-
     [Header("Animation")]
     [SerializeField] private float animationDuration = 0.6f; // Durée EXACTE en secondes pour ouvrir/fermer
     [SerializeField, Range(0f, 0.3f)] private float openHeightRatio = 0.05f; // 5% de la hauteur reste visible
@@ -51,6 +46,8 @@ public class WaterDoor : MonoBehaviour
             waterGrid = manager.GetWaterGridAtWorldPos(transform.position);
         
         _gap = GetComponent<WaterGap>();
+        if (_gap != null)
+            _gap.openRatio = _isOpen ? 1f : 0f;
     }
 
     private void Start()

@@ -2,98 +2,143 @@ using UnityEngine;
 
 public class SubmarineHull : MonoBehaviour
 {
-    [Header("Références")]
-    public SubmarineRoom room;            // Optionnel : retrouvé automatiquement si null
-    public SubmarineWaterGrid waterGrid;  // Optionnel : retrouvé automatiquement si null
-    public GameObject breachPrefab;       // Prefab contenant HullBreach.cs
+    [Header("Liens")]
+    public SubmarineRoom room;
 
-    [Header("Résistance")]
-    public float damageThreshold = 8f;
-    public float breachCooldown = 1f;
-    public float minDistanceBetweenBreaches = 0.8f;
+    [Header("Intégrité de la coque")]
+    [Range(0f, 1f)] public float integrity = 1f; // 1 = intacte, 0 = détruite
+    [Range(0f, 1f)] public float leakThreshold = 0.85f; // En dessous de 85%, l'eau commence à s'infiltrer
+    public float maxLeakRate = 6f; // m³/s quand integrity == 0
 
-    [Header("Placement")]
-    public float inwardOffset = 0.27f;
+    [Header("Visuel d'intégrité")]
+    public MeshRenderer hullRenderer;
+    public Color intactColor = Color.gray7;
+    public Color damagedColor = new Color(0.55f, 0.35f, 0.25f); // Teinte rouillée / brûlée
+    public Color breachedColor = new Color(0.2f, 0.1f, 0.1f);  // Presque noir / percé
 
-    private float lastBreachTime = -10f;
+    [Header("Effets de fuite (optionnel, enfant du mur)")]
+    public ParticleSystem waterJetEffect;
+    
+    [Header("Type de cloison")]
+    public bool isExterior = true; // false = cloison interne (ne fuit pas depuis l'océan)
+    [HideInInspector] public WaterGap internalGap; // Rempli automatiquement par SubmarineBuilderManager pour les SharedWall/SharedFloor
 
+    public bool IsLeaking => isExterior && integrity < leakThreshold;
+    public float BreachRatio => integrity < leakThreshold ? Mathf.InverseLerp(leakThreshold, 0f, integrity) : 0f;
+
+    
+    private MaterialPropertyBlock _mpb;
+    private float _baseEmissionRate;
+    private float _baseStartSpeed;
+
+    
     private void Awake()
     {
-        AutoFindReferences();
-    }
+        if (hullRenderer == null)
+            hullRenderer = GetComponentInChildren<MeshRenderer>();
 
-    private void AutoFindReferences()
-    {
-        if (waterGrid == null)
+        _mpb = new MaterialPropertyBlock();
+
+        if (waterJetEffect != null)
         {
-            var manager = GetComponentInParent<SubmarineBuilderManager>();
-            if (manager != null)
-                waterGrid = manager.GetComponentInChildren<SubmarineWaterGrid>();
+            _baseEmissionRate = waterJetEffect.emission.rateOverTime.constant;
+            _baseStartSpeed = waterJetEffect.main.startSpeed.constant;
+            waterJetEffect.Stop();
         }
 
-        if (room == null)
-        {
-            var manager = GetComponentInParent<SubmarineBuilderManager>();
-            if (manager != null)
-            {
-                SubmarineRoom[] rooms = manager.GetComponentsInChildren<SubmarineRoom>();
-                float bestDist = float.MaxValue;
-                foreach (var r in rooms)
-                {
-                    float d = Vector3.SqrMagnitude(r.transform.position - transform.position);
-                    if (d < bestDist)
-                    {
-                        bestDist = d;
-                        room = r;
-                    }
-                }
-            }
-        }
-    }
 
-    public void HandleImpact(float impactForce, Vector3 point, Vector3 normal)
-    {
-        if (Time.time - lastBreachTime < breachCooldown) return;
 
-        if (impactForce >= damageThreshold)
-        {
-            CreateBreach(point, normal);
-        }
-    }
-
-    public void CreateBreach(Vector3 position, Vector3 normal)
-    {
-        if (breachPrefab == null) return;
-
-        // Sécurité si le mur a été généré dynamiquement sans Awake exécuté
-        if (room == null || waterGrid == null)
-            AutoFindReferences();
-
-        // Empêche deux brèches de se superposer dans la même salle
+        // S'enregistre auprès de la salle une seule fois
         if (room != null)
+            room.RegisterHull(this);
+
+        UpdateVisuals();
+    }
+
+    private void OnDestroy()
+    {
+        if (room != null)
+            room.UnregisterHull(this);
+    }
+
+    /// <summary>
+    /// Réduit l'intégrité de la coque (ex: choc, tir, pression).
+    /// </summary>
+    public void ApplyDamage(float damageNormalized)
+    {
+        if (damageNormalized <= 0f) return;
+        integrity = Mathf.Clamp01(integrity - damageNormalized);
+        UpdateVisuals();
+    }
+
+    /// Appelé par l'outil de soudure du joueur.
+    public void Repair(float repairSpeedNormalized)
+    {
+        if (integrity >= 1f) return;
+        integrity = Mathf.Clamp01(integrity + repairSpeedNormalized * Time.deltaTime);
+        UpdateVisuals();
+    }
+
+    /// Calcule le débit d'eau entrant en m³/s selon les dégâts, la profondeur et le niveau interne.
+    public float GetEffectiveLeakRate(float depthMeters, float roomFloodRatio)
+    {
+        if (!IsLeaking) return 0f;
+
+        float sizeFactor = BreachRatio;
+        float depthFactor = Mathf.Clamp(1f + depthMeters / 100f, 1f, 4f);
+        float pressureDiff = Mathf.Lerp(1f, 0.35f, roomFloodRatio);
+
+        return maxLeakRate * sizeFactor * depthFactor * pressureDiff;
+    }
+
+    private void UpdateVisuals()
+    {
+        // 1. Couleur du mur selon son intégrité (sans dupliquer le Material grâce au MaterialPropertyBlock)
+        if (hullRenderer != null)
         {
-            foreach (var existing in room.activeBreaches)
+            Color targetColor = integrity > 0.5f
+                ? Color.Lerp(damagedColor, intactColor, (integrity - 0.5f) * 2f)
+                : Color.Lerp(breachedColor, damagedColor, integrity * 2f);
+
+            hullRenderer.GetPropertyBlock(_mpb);
+            _mpb.SetColor("_BaseColor", targetColor); // URP Lit
+            _mpb.SetColor("_Color", targetColor);     // Fallback Standard shader
+            hullRenderer.SetPropertyBlock(_mpb);
+        }
+
+        // 2. Jet d'eau (particules)
+        if (waterJetEffect != null)
+        {
+            if (IsLeaking)
             {
-                if (existing == null) continue;
-                if (Vector3.Distance(existing.transform.position, position) < minDistanceBetweenBreaches)
-                    return;
+                var emission = waterJetEffect.emission;
+                emission.rateOverTime = _baseEmissionRate * BreachRatio;
+
+                var main = waterJetEffect.main;
+                main.startSpeed = _baseStartSpeed * Mathf.Lerp(0.3f, 1f, BreachRatio);
+
+                if (!waterJetEffect.isPlaying)
+                    waterJetEffect.Play();
+            }
+            else if (waterJetEffect.isPlaying)
+            {
+                waterJetEffect.Stop();
             }
         }
-
-        Vector3 inwardNormal = normal.normalized;
-        Vector3 spawnPos = position + inwardNormal * inwardOffset;
-        Quaternion rotation = Quaternion.LookRotation(inwardNormal);
-
-        GameObject breachObj = Instantiate(breachPrefab, spawnPos, rotation, transform);
-        HullBreach breach = breachObj.GetComponent<HullBreach>();
-
-        if (breach != null)
+        
+        // 4. Si c'est une cloison interne avec un WaterGap, son ouverture suit la gravité de la fissure
+        if (!isExterior && internalGap != null)
         {
-            breach.waterGrid = waterGrid;
-            if (room != null)
-                breach.Initialize(room);
+            internalGap.openRatio = BreachRatio;
         }
+    }
+    
+    public void HandleImpact(float impactSpeed, Vector3 contactPoint, Vector3 contactNormal)
+    {
+        float minImpactSpeed = 2f;
+        if (impactSpeed < minImpactSpeed) return;
 
-        lastBreachTime = Time.time;
+        float damage = Mathf.Clamp01((impactSpeed - minImpactSpeed) / 15f);
+        ApplyDamage(damage);
     }
 }

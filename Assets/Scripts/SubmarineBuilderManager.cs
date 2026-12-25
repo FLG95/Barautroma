@@ -270,14 +270,80 @@ public class SubmarineBuilderManager : MonoBehaviour
         col.isTrigger = false;
         col.size = size;
 
-        if (!isShared)
-        {
-            SubmarineHull hull = go.AddComponent<SubmarineHull>();
-            hull.breachPrefab = refFace.breachPrefab;
-            hull.room = refFace.room.GetComponent<SubmarineRoom>();
-            hull.waterGrid = waterGrid;
-        }
+        SubmarineHull hull = go.AddComponent<SubmarineHull>();
+        hull.isExterior = !isShared;
+        hull.room = refFace.room.GetComponent<SubmarineRoom>();
+        hull.hullRenderer = null;
 
+        if (isShared)
+        {
+            WaterGap gap = go.AddComponent<WaterGap>();
+            gap.openRatio = 0f; // Étanche tant que la cloison est intacte
+
+            // Détermine l'axe perpendiculaire à la cloison (en local du manager)
+            Vector3 localNormal = Vector3.zero;
+            if (refFace.isFloorOrCeiling)
+            {
+                gap.gapType = WaterGap.GapType.VerticalHatch;
+                localNormal = Vector3.up;
+            }
+            else
+            {
+                gap.gapType = WaterGap.GapType.HorizontalDoor;
+                // Détecte si le mur est fin sur X ou sur Z
+                localNormal = (size.x < size.z) ? Vector3.right : Vector3.forward;
+            }
+
+            Vector3 worldNormal = parent.TransformDirection(localNormal);
+            Vector3 worldOffset = worldNormal * (wallThickness + 0.5f);
+
+            // Stocke les références dans la scène (seront trouvées parmi tous les SubmarineRoomWater)
+            var allWaterRooms = new List<SubmarineRoomWater>(GetComponentsInChildren<SubmarineRoomWater>());
+            gap.roomA = FindRoomWaterAt(go.transform.position + worldOffset, allWaterRooms);
+            gap.roomB = FindRoomWaterAt(go.transform.position - worldOffset, allWaterRooms);
+
+            if (gap.roomA != null) gap.visualGridA = GetWaterGridAtWorldPos(gap.roomA.transform.position);
+            if (gap.roomB != null) gap.visualGridB = GetWaterGridAtWorldPos(gap.roomB.transform.position);
+
+            hull.internalGap = gap;
+        }
+        else if (refFace.breachPrefab != null)
+        {
+            GameObject jetGO = Instantiate(refFace.breachPrefab, go.transform);
+
+            Vector3 localRoom = go.transform.InverseTransformPoint(refFace.room.transform.position);
+            Vector3 half = size * 0.5f;
+            float margin = 0.05f;
+
+            Vector3 localPosOnInnerFace = Vector3.zero;
+            Vector3 localNormal = Vector3.forward;
+
+            // Détecte l'axe fin (X, Y ou Z) et se place exactement sur la face tournée vers la salle
+            if (size.x <= size.y && size.x <= size.z)
+            {
+                float sign = Mathf.Sign(localRoom.x);
+                localPosOnInnerFace.x = sign * (half.x + margin);
+                localNormal = Vector3.right * sign;
+            }
+            else if (size.y <= size.x && size.y <= size.z)
+            {
+                float sign = Mathf.Sign(localRoom.y);
+                localPosOnInnerFace.y = sign * (half.y + margin);
+                localNormal = Vector3.up * sign;
+            }
+            else
+            {
+                float sign = Mathf.Sign(localRoom.z);
+                localPosOnInnerFace.z = sign * (half.z + margin);
+                localNormal = Vector3.forward * sign;
+            }
+
+            jetGO.transform.localPosition = localPosOnInnerFace;
+            jetGO.transform.localRotation = Quaternion.LookRotation(localNormal);
+
+            hull.waterJetEffect = jetGO.GetComponentInChildren<ParticleSystem>();
+        }
+        
         if (refFace.room.generateVisuals)
         {
             GameObject cube = GameObject.CreatePrimitive(PrimitiveType.Cube);
@@ -655,6 +721,29 @@ public class SubmarineBuilderManager : MonoBehaviour
 
             gap.roomA = FindRoomWaterAt(sas.transform.position + Vector3.up * 0.5f, waterRooms);
             gap.roomB = FindRoomWaterAt(sas.transform.position + Vector3.down * 0.5f, waterRooms);
+
+            if (gap.roomA != null) gap.visualGridA = GetWaterGridAtWorldPos(gap.roomA.transform.position);
+            if (gap.roomB != null) gap.visualGridB = GetWaterGridAtWorldPos(gap.roomB.transform.position);
+
+#if UNITY_EDITOR
+            UnityEditor.EditorUtility.SetDirty(gap);
+#endif
+        }
+        
+        // 4. Lier les WaterGap des cloisons internes (SharedWall / SharedFloor)
+        var internalHulls = GetComponentsInChildren<SubmarineHull>();
+        foreach (var h in internalHulls)
+        {
+            if (h.isExterior || h.internalGap == null) continue;
+            var gap = h.internalGap;
+
+            Vector3 localNormal = (gap.gapType == WaterGap.GapType.VerticalHatch)
+                ? Vector3.up
+                : (h.GetComponent<BoxCollider>().size.x < h.GetComponent<BoxCollider>().size.z ? Vector3.right : Vector3.forward);
+
+            Vector3 worldOffset = h.transform.parent.TransformDirection(localNormal) * (wallThickness + 0.5f);
+            gap.roomA = FindRoomWaterAt(h.transform.position + worldOffset, waterRooms);
+            gap.roomB = FindRoomWaterAt(h.transform.position - worldOffset, waterRooms);
 
             if (gap.roomA != null) gap.visualGridA = GetWaterGridAtWorldPos(gap.roomA.transform.position);
             if (gap.roomB != null) gap.visualGridB = GetWaterGridAtWorldPos(gap.roomB.transform.position);

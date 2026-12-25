@@ -9,9 +9,9 @@ public class SubmarineRoomWater : MonoBehaviour
     [Header("État de l'eau (en m³)")]
     [SerializeField] private float waterVolume = 0f;
 
-    [Header("Pompe")]
-    public bool pumpActive = false;
-    public float pumpRateM3s = 2f;
+    //[Header("Pompe")]
+    [HideInInspector] public bool pumpActive = false;
+    [HideInInspector] public float pumpRateM3s = 2f;
 
     [Header("Visuel")]
     public SubmarineWaterGrid visualGrid;

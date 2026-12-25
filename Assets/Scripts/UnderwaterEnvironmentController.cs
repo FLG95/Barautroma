@@ -11,8 +11,7 @@ public class UnderwaterEnvironmentController : MonoBehaviour
     [Header("État")]
     public bool isInsideSubmarine = true;
     private SubmarineRoom currentRoom;
-
-
+    
     // Optionnel : si tu as un niveau d'eau extérieur (surface de l'océan)
     [SerializeField] private bool useOceanSurfaceY = false;
     [SerializeField] private float oceanSurfaceY = 0f;

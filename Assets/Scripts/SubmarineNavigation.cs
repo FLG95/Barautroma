@@ -24,10 +24,14 @@ public class SubmarineNavigation : MonoBehaviour
     private Transform thrustLever;
     
     [Header("Flottabilité / Naufrage")]
-    [SerializeField] private SubmarineWaterGrid waterGrid;
     [SerializeField, Range(0f, 1f)] private float sinkThreshold = 0.5f;
     [SerializeField] private float sinkAcceleration = 4f;
 
+    [Header("Surface de l'océan")]
+    public float seaSurfaceY = 0f;
+
+    public float CurrentDepth => Mathf.Max(0f, seaSurfaceY - transform.position.y);
+    
     private SubmarineRoom[] _rooms;
 
     [SerializeField]
@@ -49,6 +53,7 @@ public class SubmarineNavigation : MonoBehaviour
     private Vector3 _localFaceNormal;
     private Vector3 _localTargetFront;
 
+    private SubmarineRoomWater[] _waterRooms;
 
     private Rigidbody _rb;
 
@@ -82,8 +87,8 @@ public class SubmarineNavigation : MonoBehaviour
     private void Start()
     {
         CacheAndResetCenter();
-        if (waterGrid == null)
-            waterGrid = GetComponentInChildren<SubmarineWaterGrid>();    }
+        _waterRooms = GetComponentsInChildren<SubmarineRoomWater>();
+    }
 
     private void FixedUpdate()
     {
@@ -382,12 +387,27 @@ public class SubmarineNavigation : MonoBehaviour
             hull.HandleImpact(collision.relativeVelocity.magnitude, contact.point, contact.normal);
         }
     }
+    
+    public float GetTotalFloodRatio()
+    {
+        if (_waterRooms == null || _waterRooms.Length == 0) return 0f;
+
+        float totalWater = 0f;
+        float totalCapacity = 0f;
+
+        foreach (var rw in _waterRooms)
+        {
+            if (rw == null) continue;
+            totalCapacity += rw.MaxVolume;
+            totalWater += rw.FloodRatio * rw.MaxVolume;
+        }
+
+        return totalCapacity > 0f ? Mathf.Clamp01(totalWater / totalCapacity) : 0f;
+    }
 
     private void ApplyFloodingGravity()
     {
-        if (waterGrid == null) return;
-
-        float floodRatio = waterGrid.GetTotalFloodRatio();
+        float floodRatio = GetTotalFloodRatio();
         if (floodRatio < sinkThreshold) return;
 
         float sinkFactor = Mathf.InverseLerp(sinkThreshold, 1f, floodRatio);

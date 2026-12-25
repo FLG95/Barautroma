@@ -2,21 +2,26 @@ using UnityEngine;
 
 public class WaterGap : MonoBehaviour
 {
-    public enum GapType { HorizontalDoor, VerticalHatch }
+    public enum GapType
+    {
+        HorizontalDoor,
+        VerticalHatch
+    }
 
-    [Header("Type et salles reliées")]
-    public GapType gapType = GapType.HorizontalDoor;
+    [Header("Type et salles reliées")] public GapType gapType = GapType.HorizontalDoor;
     public SubmarineRoomWater roomA; // Pour VerticalHatch : la salle du HAUT
     public SubmarineRoomWater roomB; // Pour VerticalHatch : la salle du BAS
 
-    [Header("Ouverture")]
-    [Range(0f, 1f)] public float openRatio = 1f; // 0 = fermé, 1 = ouvert
+    [Header("Ouverture")] [Range(0f, 1f)] public float openRatio = 0f; // 0 = fermé, 1 = ouvert
     public float flowSpeed = 8f; // Vitesse de transfert (m³/s par mètre de différence)
-    
-    [Header("Visuel de vagues (optionnel)")]
-    public SubmarineWaterGrid visualGridA;
+
+    [Header("Visuel de vagues")] public SubmarineWaterGrid visualGridA;
     public SubmarineWaterGrid visualGridB;
 
+    [Header("Océan (si un côté est extérieur / null)")]
+    public float oceanFloodRateM3s = 15f; // Débit de l'océan en m³/s quand le sas/porte est grand ouvert
+
+    
     private void Start()
     {
         if (roomA != null && !roomA.connectedGaps.Contains(this))
@@ -24,12 +29,34 @@ public class WaterGap : MonoBehaviour
         if (roomB != null && !roomB.connectedGaps.Contains(this))
             roomB.connectedGaps.Add(this);
     }
-    
+
     private void FixedUpdate()
     {
-        if (openRatio <= 0.001f || roomA == null || roomB == null) return;
+        if (openRatio <= 0.001f) return;
 
         float dt = Time.fixedDeltaTime;
+
+        // Cas 1 : Porte ou sas donnant vers l'EXTÉRIEUR (un des deux côtés est null)
+        if (roomA == null && roomB != null)
+        {
+            float inflow = oceanFloodRateM3s * openRatio * dt;
+            roomB.AddWater(inflow);
+            if (visualGridB != null)
+                visualGridB.AddWaterAtWorldPos(transform.position, inflow);
+            return;
+        }
+        if (roomB == null && roomA != null)
+        {
+            float inflow = oceanFloodRateM3s * openRatio * dt;
+            roomA.AddWater(inflow);
+            if (visualGridA != null)
+                visualGridA.AddWaterAtWorldPos(transform.position, inflow);
+            return;
+        }
+        if (roomA == null && roomB == null)
+        {
+            return;
+        }
 
         if (gapType == GapType.HorizontalDoor)
         {

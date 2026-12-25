@@ -7,7 +7,6 @@ public class RoomConnection : MonoBehaviour
 
     [Header("État de la porte")]
     public bool isOpen = false;
-    public float doorFlowRate = 10f; // Vitesse de passage de l'eau par le sas
 
     [Header("Effet visuel (optionnel)")]
     public ParticleSystem cascadeAtoB; // Particules qui coulent de A vers B
@@ -26,13 +25,7 @@ public class RoomConnection : MonoBehaviour
 
         if (Mathf.Abs(levelDiff) > 0.005f)
         {
-            // Quantité d'eau à transférer cette frame
-            float transfer = levelDiff * doorFlowRate * Time.deltaTime;
-
-            // On applique le transfert sans jamais vider en dessous de 0 ni déborder
-            roomA.currentWater -= transfer;
-            roomB.currentWater += transfer;
-
+            
             // Gestion visuelle de la cascade qui coule dans le sas
             UpdateCascades(levelDiff);
         }

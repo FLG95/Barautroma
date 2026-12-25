@@ -20,7 +20,8 @@ public class SubmarineWaterGrid : MonoBehaviour
 
     public float floorMaxY = 2.8f; // Haut de cet étage (plafond)
 
-    [Header("Océan (extérieur)")] public float oceanWaterHeight = 100f; // Hauteur de pression de l'océan
+    [Header("Océan (extérieur)")] 
+    public float oceanWaterHeight = 5f; // Hauteur de pression de l'océan
     public float oceanFlowMultiplier = 5f; // Multiplicateur de flux quand une porte s'ouvre sur l'océan
 
     [Header("Étage (filtre vertical en local)")]
@@ -981,86 +982,9 @@ public class SubmarineWaterGrid : MonoBehaviour
         for (int x = xMin; x <= xMax; x++)
             isCeilingOpen[z * width + x] = isOpen;
     }
-
-    private void PushExcessToOpenSas(int startIdx, float excess)
-    {
-        int count = width * depth;
-        if (_bfsVisited == null || _bfsVisited.Length != count)
-            _bfsVisited = new bool[count];
-        else
-            System.Array.Clear(_bfsVisited, 0, count);
-
-        _bfsQueue.Clear();
-        _bfsQueue.Enqueue(startIdx);
-        _bfsVisited[startIdx] = true;
-
-        float maxH = GetMaxWaterHeight();
-        float
-            fillThreshold =
-                maxH - 0.08f; // Seuil fixe : dès qu'une cellule est à moins de 8 cm du plafond, on la considère pleine
-
-        int lowestIdx = -1;
-        float lowestH = fillThreshold;
-        int openSasIdx = -1;
-
-        int[] dx = { 1, -1, 0, 0 };
-        int[] dz = { 0, 0, 1, -1 };
-
-        while (_bfsQueue.Count > 0)
-        {
-            int curr = _bfsQueue.Dequeue();
-            int cx = curr % width;
-            int cz = curr / width;
-
-            // 1. Cherche la cellule accessible VRAIMENT pas pleine (sous le seuil fixe)
-            if (!isOcean[curr] && waterHeight[curr] < lowestH)
-            {
-                lowestH = waterHeight[curr];
-                lowestIdx = curr;
-            }
-
-            // 2. Mémorise la première trappe ouverte accessible dans CETTE zone
-            if (openSasIdx == -1 && isCeilingOpen != null && isCeilingOpen[curr] && !isOcean[curr])
-            {
-                openSasIdx = curr;
-            }
-
-            for (int k = 0; k < 4; k++)
-            {
-                int nx = cx + dx[k];
-                int nz = cz + dz[k];
-                if (nx < 0 || nx >= width || nz < 0 || nz >= depth) continue;
-
-                int ni = nz * width + nx;
-                if (_bfsVisited[ni] || isSolid[ni] || isOcean[ni]) continue;
-
-                _bfsVisited[ni] = true;
-                _bfsQueue.Enqueue(ni);
-            }
-        }
-
-        // Priorité 1 : finir de remplir la cellule accessible la moins pleine
-        if (lowestIdx != -1)
-        {
-            waterHeight[lowestIdx] += excess;
-        }
-        // Priorité 2 : toute la zone est à moins de 8 cm du plafond -> on verrouille à 100 % et on envoie au 3ème étage !
-        else if (openSasIdx != -1)
-        {
-            for (int i = 0; i < count; i++)
-            {
-                if (_bfsVisited[i] && !isOcean[i] && waterHeight[i] >= fillThreshold)
-                    waterHeight[i] = maxH;
-            }
-
-            waterHeight[openSasIdx] += excess;
-        }
-    }
-
-    /// <summary>
+    
     /// Recale progressivement les cellules d'une salle sur la hauteur cible issue de SubmarineRoomWater,
     /// tout en conservant les vagues horizontales (tangage, ouvertures de portes).
-    /// </summary>
     public void SyncRoomHeight(Vector3 roomWorldCenter, Vector3 roomSize, float targetFloodRatio, float syncSpeed = 6f)
     {
         if (waterHeight == null || isSolid == null) return;
