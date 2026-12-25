@@ -5,9 +5,11 @@ using UnityEngine;
 [ExecuteInEditMode]
 public class SubmarineBuilderManager : MonoBehaviour
 {
-    [Header("Paramètres")] public float wallThickness = 0.25f;
+    [Header("Paramètres")]
+    public float wallThickness = 0.25f;
     public float planeTolerance = 0.05f;
     public float minSegmentSize = 0.05f;
+    public float maxHullSegmentSize = 2.0f; // Taille cible des dalles de coque (0 = désactivé)
 
     [Header("Matériaux (optionnel, repris sinon depuis les salles)")]
     public Material sharedWallMaterial;
@@ -18,7 +20,11 @@ public class SubmarineBuilderManager : MonoBehaviour
 
     [Header("Simulation d'eau (Auto-génération par étage)")]
     public Material waterMaterial;
-
+    
+    [Header("Debug / Éditeur")]
+    public bool hideRightWalls = false;
+    public bool hideParticleGizmos = false;
+    
     public float waterCellSize = 0.5f;
     public float floorTolerance = 0.35f; // Deux salles dont le sol est à moins de 35cm d'écart = même étage
 
@@ -135,6 +141,10 @@ public class SubmarineBuilderManager : MonoBehaviour
 
             uCuts = DeduplicateSorted(uCuts, minSegmentSize);
             vCuts = DeduplicateSorted(vCuts, minSegmentSize);
+
+            // Subdivise les grands pans de mur en dalles régulières pour des dégâts localisés
+            uCuts = SubdivideCuts(uCuts, maxHullSegmentSize);
+            vCuts = SubdivideCuts(vCuts, maxHullSegmentSize);
 
             for (int iu = 0; iu < uCuts.Count - 1; iu++)
             {
@@ -772,5 +782,97 @@ public class SubmarineBuilderManager : MonoBehaviour
         }
 
         return null;
+    }
+    
+    // Insère des coupes intermédiaires régulières pour qu'aucun segment ne dépasse maxSize.
+    private List<float> SubdivideCuts(List<float> sortedCuts, float maxSize)
+    {
+        if (maxSize <= 0.1f || sortedCuts.Count < 2) return sortedCuts;
+
+        List<float> result = new List<float> { sortedCuts[0] };
+
+        for (int i = 0; i < sortedCuts.Count - 1; i++)
+        {
+            float a = sortedCuts[i];
+            float b = sortedCuts[i + 1];
+            float span = b - a;
+
+            if (span > maxSize * 1.15f) // Petite marge pour éviter de couper un mur de 2.05m en deux morceaux de 1.02m
+            {
+                int steps = Mathf.CeilToInt(span / maxSize);
+                for (int s = 1; s < steps; s++)
+                {
+                    result.Add(Mathf.Lerp(a, b, (float)s / steps));
+                }
+            }
+
+            result.Add(b);
+        }
+
+        return result;
+    }
+    
+    [ContextMenu("Afficher / Cacher les murs droits")]
+    public void ToggleRightWalls()
+    {
+        hideRightWalls = !hideRightWalls;
+        ApplyRightWallsVisibility();
+    }
+
+    public void ApplyRightWallsVisibility()
+    {
+        Transform mergedRoot = transform.Find("Merged_Structure");
+        if (mergedRoot == null) return;
+
+        // On parcourt tous les segments générés (murs extérieurs et cloisons partagées)
+        foreach (Transform child in mergedRoot)
+        {
+            // Ignore les sols, plafonds et toits
+            if (child.name.Contains("Floor") || child.name.Contains("Roof"))
+                continue;
+
+            // Détecte les murs situés sur le côté droit du sous-marin (axe X local > 0)
+            // et orientés selon l'axe X (épaisseur fine sur X)
+            BoxCollider col = child.GetComponent<BoxCollider>();
+            if (col == null) continue;
+
+            bool isXWall = col.size.x <= col.size.y && col.size.x <= col.size.z;
+            bool isOnRightSide = child.localPosition.x > 0.01f;
+
+            if (isXWall && isOnRightSide)
+            {
+                Transform visual = child.Find("Visual");
+                if (visual != null && visual.TryGetComponent<MeshRenderer>(out var mr))
+                {
+                    mr.enabled = !hideRightWalls;
+                }
+            }
+        }
+    }
+    
+    [ContextMenu("Afficher / Cacher les gizmos des particules")]
+    public void ToggleParticleGizmos()
+    {
+        hideParticleGizmos = !hideParticleGizmos;
+        ApplyParticleGizmosVisibility();
+    }
+
+    public void ApplyParticleGizmosVisibility()
+    {
+        Transform mergedRoot = transform.Find("Merged_Structure");
+        if (mergedRoot == null) return;
+
+        var particles = mergedRoot.GetComponentsInChildren<ParticleSystem>(true);
+        foreach (var ps in particles)
+        {
+            ps.gameObject.SetActive(!hideParticleGizmos);
+        }
+    }
+    
+    private void OnValidate()
+    {
+        ApplyRightWallsVisibility();
+        if (!Application.isPlaying)
+            ApplyParticleGizmosVisibility();    
     }
 }
