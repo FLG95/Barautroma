@@ -21,13 +21,16 @@ public class SubmarineWaterGrid : MonoBehaviour
     public float floorMaxY = 2.8f; // Haut de cet étage (plafond)
 
     [Header("Océan (extérieur)")] 
-    public float oceanWaterHeight = 3f; // Hauteur de pression de l'océan
+    public float oceanWaterHeight = 100f; // Hauteur de pression de l'océan
     public float oceanFlowMultiplier = 5f; // Multiplicateur de flux quand une porte s'ouvre sur l'océan
 
     [Header("Étage (filtre vertical en local)")]
     public float ceilingMargin = 0f; // 0f = colle pile au plafond (floorMaxY - floorMinY)
     
     public bool[] isOcean;
+    
+    [HideInInspector] public float lastAddedVolume = 0f;
+    [HideInInspector] public float overflowVolume = 0f;
 
     // Tableaux plats (z * width + x) pour de meilleures perfs
     public float[] waterHeight;
@@ -121,6 +124,13 @@ public class SubmarineWaterGrid : MonoBehaviour
         float tiltX = -localDown.x * cellSize; // Pente apparente sur X
         float tiltZ = -localDown.z * cellSize; // Pente apparente sur Z
 
+        // Si l'étage n'est pas plein mais qu'il reste de l'overflow en stock, on le remet à 0
+        // pour éviter qu'il reste bloqué indéfiniment (ex: quand une porte s'ouvre vers une salle vide)
+        if (!IsCompletelyFull() && overflowVolume > 0f)
+        {
+            overflowVolume = 0f;
+        }
+        
         SimulateStep(dt, tiltX, tiltZ);
         UpdateMeshVertices();
     }
@@ -158,6 +168,10 @@ public class SubmarineWaterGrid : MonoBehaviour
 
                 float h = isOcean[i] ? oceanWaterHeight : waterHeight[i];
                 float cellAccel = isOcean[i] ? accel * oceanFlowMultiplier : accel;
+                float fillRatio = Mathf.Clamp01(waterHeight[i] / maxWaterH);
+                float slopeFactor = fillRatio >= 0.9f ? 0f : (1f - fillRatio);
+                float effSlopeX = slopeX * slopeFactor;
+                float effSlopeZ = slopeZ * slopeFactor;
 
 
                 // Si la cellule est sèche, elle ne peut AUCUN flux sortant
@@ -173,7 +187,7 @@ public class SubmarineWaterGrid : MonoBehaviour
                 // Droite (+X)
                 if (x + 1 < width && !isSolid[i + 1] && waterHeight[i + 1] < maxWaterH)
                 {
-                    float diff = (h - waterHeight[i + 1]) + slopeX;
+                    float diff = (h - waterHeight[i + 1]) + effSlopeX;
                     _fluxR[i] = Mathf.Max(0f, _fluxR[i] * damping + diff * cellAccel);
                 }
                 else _fluxR[i] = 0f;
@@ -181,7 +195,7 @@ public class SubmarineWaterGrid : MonoBehaviour
                 // Gauche (-X)
                 if (x - 1 >= 0 && !isSolid[i - 1] && waterHeight[i - 1] < maxWaterH)
                 {
-                    float diff = (h - waterHeight[i - 1]) - slopeX;
+                    float diff = (h - waterHeight[i - 1]) - effSlopeX;
                     _fluxL[i] = Mathf.Max(0f, _fluxL[i] * damping + diff * cellAccel);
                 }
                 else _fluxL[i] = 0f;
@@ -189,7 +203,7 @@ public class SubmarineWaterGrid : MonoBehaviour
                 // Avant (+Z)
                 if (z + 1 < depth && !isSolid[i + width] && waterHeight[i + width] < maxWaterH)
                 {
-                    float diff = (h - waterHeight[i + width]) + slopeZ;
+                    float diff = (h - waterHeight[i + width]) + effSlopeZ;
                     _fluxF[i] = Mathf.Max(0f, _fluxF[i] * damping + diff * cellAccel);
                 }
                 else _fluxF[i] = 0f;
@@ -197,7 +211,7 @@ public class SubmarineWaterGrid : MonoBehaviour
                 // Arrière (-Z)
                 if (z - 1 >= 0 && !isSolid[i - width] && waterHeight[i - width] < maxWaterH)
                 {
-                    float diff = (h - waterHeight[i - width]) - slopeZ;
+                    float diff = (h - waterHeight[i - width]) - effSlopeZ;
                     _fluxB[i] = Mathf.Max(0f, _fluxB[i] * damping + diff * cellAccel);
                 }
                 else _fluxB[i] = 0f;
@@ -255,12 +269,18 @@ public class SubmarineWaterGrid : MonoBehaviour
 
                     if (bestNeighbor != -1)
                         waterHeight[bestNeighbor] = Mathf.Min(maxWaterH, waterHeight[bestNeighbor] + overflow);
+                    else
+                        overflowVolume += overflow * (cellSize * cellSize);
                 }
                 else
                 {
                     waterHeight[i] = Mathf.Max(0f, nextH);
                 }
             }
+        }
+        if (GetTotalFloodRatio() >= 0.95f)
+        {
+            SnapToFull();
         }
     }
 
@@ -493,6 +513,36 @@ public class SubmarineWaterGrid : MonoBehaviour
 
     public void AddWaterAtWorldPos(Vector3 worldPos, float amount)
     {
+        float cellArea = cellSize * cellSize;
+        // Si l'étage est déjà plein à 100 % :
+        // Tout ajout (+) ET tout retrait (-) passe par overflowVolume tant qu'il est positif !
+        if (IsCompletelyFull())
+        {
+            if (amount > 0f)
+            {
+                SnapToFull();
+                overflowVolume += amount * cellArea;
+                return;
+            }
+            else if (overflowVolume > 0f)
+            {
+                // La pompe retire d'abord le surplus qui déborde, au lieu de vider l'étage
+                float volumeToRemove = -amount * cellArea;
+                if (overflowVolume >= volumeToRemove)
+                {
+                    overflowVolume -= volumeToRemove;
+                    return; // L'étage reste strictement à 100 % !
+                }
+                else
+                {
+                    // Il n'y a plus assez de surplus : on consomme le reste et on vide la différence dans la grille
+                    float remainingToRemove = volumeToRemove - overflowVolume;
+                    overflowVolume = 0f;
+                    amount = -remainingToRemove / cellArea;
+                }
+            }
+        }
+
         Vector3 local = transform.InverseTransformPoint(worldPos) - originLocal;
         int cx = Mathf.Clamp(Mathf.FloorToInt(local.x / cellSize), 0, width - 1);
         int cz = Mathf.Clamp(Mathf.FloorToInt(local.z / cellSize), 0, depth - 1);
@@ -504,7 +554,6 @@ public class SubmarineWaterGrid : MonoBehaviour
             return;
         }
 
-        // Si la position tombe dans un mur (ex: une brèche), cherche une cellule libre adjacente
         int[] dx = { 1, -1, 0, 0 };
         int[] dz = { 0, 0, 1, -1 };
         for (int k = 0; k < 4; k++)
@@ -625,7 +674,6 @@ public class SubmarineWaterGrid : MonoBehaviour
 
         float maxVolume = walkableCells * realMaxH;
         float ratio = maxVolume > 0f ? Mathf.Clamp01(sumHeight / maxVolume) : 0f;
-        Debug.Log($"[Flood] ratio={ratio:F4} | avgH={(sumHeight / Mathf.Max(1, walkableCells)):F3} / maxH={realMaxH:F3} | notFull={notFullCells}/{walkableCells}");
         return ratio >= 0.995f ? 1f : ratio;
     }
 
@@ -889,5 +937,32 @@ public class SubmarineWaterGrid : MonoBehaviour
 
         if (isSolid[i]) return 0f;
         return isOcean[i] ? oceanWaterHeight : waterHeight[i];
+    }
+    
+    public float GetMaxWaterHeight()
+    {
+        return Mathf.Max(0.1f, (floorMaxY - floorMinY) - ceilingMargin);
+    }
+
+    public bool IsCompletelyFull()
+    {
+        return GetTotalFloodRatio() >= 0.95f;
+    }
+
+    public void SnapToFull()
+    {
+        float maxH = GetMaxWaterHeight();
+        for (int i = 0; i < waterHeight.Length; i++)
+        {
+            if (!isSolid[i] && !isOcean[i])
+                waterHeight[i] = maxH;
+        }
+    }
+
+    public float ConsumeOverflowVolume()
+    {
+        float v = overflowVolume;
+        overflowVolume = 0f;
+        return v;
     }
 }

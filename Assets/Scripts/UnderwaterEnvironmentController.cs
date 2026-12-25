@@ -27,7 +27,7 @@ public class UnderwaterEnvironmentController : MonoBehaviour
         {
             if (currentRoom.floodLevel > 0.001f)
             {
-                isSubmerged = cameraTransform.position.y < currentRoom.GetWaterWorldY();
+                isSubmerged = cameraTransform.position.y < currentRoom.GetWaterWorldY(cameraTransform.position);
             }
         }
 

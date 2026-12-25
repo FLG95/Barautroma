@@ -757,7 +757,7 @@ public class PlayerMovement : MonoBehaviour
 
         if (_currentRoom.floodLevel > 0.001f)
         {
-            float waterY = _currentRoom.GetWaterWorldY();
+            float waterY = _currentRoom.GetWaterWorldY(transform.position); // ou transform.position
             float playerMiddleY = _rb != null ? _rb.position.y : transform.position.y;
             return waterY >= playerMiddleY;
         }

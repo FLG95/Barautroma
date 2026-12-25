@@ -117,12 +117,15 @@ public class SubmarineRoom : MonoBehaviour
 
     // Retourne la hauteur d'eau en World Space à l'emplacement du centre de la salle.
     // Utilisé par PlayerMovement et UnderwaterEnvironmentController.
-    public float GetWaterWorldY()
+    public float GetWaterWorldY(Vector3 worldPos)
     {
         if (waterGrid == null) return float.MinValue;
 
-        Vector3 localPos = waterGrid.transform.InverseTransformPoint(transform.position);
-        localPos.y = waterGrid.originLocal.y + currentWater;
+        float localWaterH = waterGrid.GetWaterHeightAtWorldPos(worldPos);
+        if (localWaterH <= 0.001f) return float.MinValue;
+
+        Vector3 localPos = waterGrid.transform.InverseTransformPoint(worldPos);
+        localPos.y = waterGrid.originLocal.y + localWaterH;
         return waterGrid.transform.TransformPoint(localPos).y;
     }
 

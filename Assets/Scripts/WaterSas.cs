@@ -3,30 +3,35 @@ using UnityEngine;
 public class WaterSas : MonoBehaviour
 {
     private SubmarineWaterGrid waterGrid;
-    
-    [Header("Animation physique")]
-    [SerializeField] private DoorType doorType = DoorType.Sliding;
+
+    [Header("Animation physique")] [SerializeField]
+    private DoorType doorType = DoorType.Sliding;
+
     [SerializeField] private Transform visual;
     [SerializeField] private float openSpeed = 3f;
-    [SerializeField] private Vector3 openRotationEuler = new (0f, 90f, 0f);
-    
-    [Header("Tolérance fermeture")]
-    [SerializeField] private float closePositionEpsilon = 0.1f; // En mètres (pour Sliding)
-    [SerializeField] private float closeAngleEpsilon = 1.5f;     // En degrés (pour Rotating)
+    [SerializeField] private Vector3 openRotationEuler = new(0f, 90f, 0f);
 
-    [Header("Animation")]
-    [SerializeField] private float animationDuration = 0.6f; // Durée EXACTE en secondes pour ouvrir/fermer
+    [Header("Tolérance fermeture")] [SerializeField]
+    private float closePositionEpsilon = 0.1f; // En mètres (pour Sliding)
+
+    [SerializeField] private float closeAngleEpsilon = 1.5f; // En degrés (pour Rotating)
+
+    [Header("Animation")] [SerializeField]
+    private float animationDuration = 0.6f; // Durée EXACTE en secondes pour ouvrir/fermer
+
     [SerializeField, Range(0f, 0.3f)] private float openHeightRatio = 0.05f; // 5% de la hauteur reste visible
-    
-    [Header("Physique de l'écoulement (Torricelli)")]
-    [SerializeField, Range(0.3f, 0.9f)] private float dischargeCoefficient = 0.62f; // Coefficient d'orifice rectangulaire
-    [SerializeField] private float oceanWaterHeight = 5f; // Profondeur / pression de l'océan au-dessus du sas si extérieur
+
+    [Header("Physique de l'écoulement (Torricelli)")] [SerializeField, Range(0.3f, 0.9f)]
+    private float dischargeCoefficient = 0.62f; // Coefficient d'orifice rectangulaire
+
+    [SerializeField]
+    private float oceanWaterHeight = 5f; // Profondeur / pression de l'océan au-dessus du sas si extérieur
 
     private SubmarineWaterGrid _upperGrid;
     private SubmarineWaterGrid _lowerGrid;
-    
+
     private float _animProgress; // 0 = fermé, 1 = ouvert
-    
+
     private Vector3 _closedLocalPos;
     private Quaternion _closedLocalRot;
     private Vector3 _closedLocalScale;
@@ -36,14 +41,20 @@ public class WaterSas : MonoBehaviour
     private bool _wasInteracting;
     private Vector2 _openingSize;
     private bool _isOpen;
-    private enum DoorType { Sliding, Rotating }
-    
+    private bool _isOverflowing = false;
+
+    private enum DoorType
+    {
+        Sliding,
+        Rotating
+    }
+
     public Vector2 GetOpeningSize()
     {
         Transform target = visual != null ? visual : transform.parent.Find("Visual");
         return new Vector2(target.localScale.x, target.localScale.z);
     }
-    
+
     private void Awake()
     {
         _closedLocalPos = visual.localPosition;
@@ -75,7 +86,7 @@ public class WaterSas : MonoBehaviour
     {
         UpdateDoorMovement();
         HandlePlayerInteraction();
-        
+
         if (!_isOpen && IsPhysicallyOpen())
         {
             float dist = doorType == DoorType.Sliding
@@ -83,7 +94,7 @@ public class WaterSas : MonoBehaviour
                 : Quaternion.Angle(visual.localRotation, _closedLocalRot);
         }
     }
-    
+
     private void FixedUpdate()
     {
         if (!IsPhysicallyOpen()) return;
@@ -100,24 +111,53 @@ public class WaterSas : MonoBehaviour
         // Cas 1 : Sas entre deux étages du sous-marin
         if (_upperGrid != null && _lowerGrid != null)
         {
-            float hUpper = _upperGrid.GetWaterHeightAtWorldPos(transform.position);
-            if (hUpper <= 0.001f) return;
-
-            // Débit volumique (m³/s) selon Torricelli : Q = Cd * A * sqrt(2 * g * h)
-            float flowRateM3s = dischargeCoefficient * openArea * Mathf.Sqrt(2f * g * hUpper);
-            float volumeToTransfer = flowRateM3s * dt;
-
-            // Conversion volume (m³) -> hauteur de cellule (m)
             float upperCellArea = _upperGrid.cellSize * _upperGrid.cellSize;
             float lowerCellArea = _lowerGrid.cellSize * _lowerGrid.cellSize;
 
-            // Empêche de retirer plus d'eau qu'il n'y en a dans la cellule du dessus
-            float deltaHeightUpper = Mathf.Min(hUpper, volumeToTransfer / upperCellArea);
-            float actualVolume = deltaHeightUpper * upperCellArea;
-            float deltaHeightLower = actualVolume / lowerCellArea;
+            float lowerRatio = _lowerGrid.GetTotalFloodRatio();
+            Debug.Log(
+                $"[WaterSas] lowerRatio={lowerRatio:F3} | overflow={_lowerGrid.overflowVolume:F5} | isOpen={IsPhysicallyOpen()}");
+            // 1A. Descente (gravité) : seulement si l'étage du bas est nettement sous le plafond (< 90%)
+            // Empêche de réaspirer l'eau qui vient de monter à cause d'une pompe ou d'un décalage de frame
+            if (lowerRatio < 0.90f)
+            {
+                float hUpper = _upperGrid.GetWaterHeightAtWorldPos(transform.position);
+                if (hUpper > 0.001f)
+                {
+                    float flowRateM3s = dischargeCoefficient * openArea * Mathf.Sqrt(2f * g * hUpper);
+                    float volumeToTransfer = flowRateM3s * dt;
 
-            _upperGrid.AddWaterAtWorldPos(transform.position, -deltaHeightUpper);
-            _lowerGrid.AddWaterAtWorldPos(transform.position, deltaHeightLower);
+                    float deltaHeightUpper = Mathf.Min(hUpper, volumeToTransfer / upperCellArea);
+                    float deltaHeightLower = (deltaHeightUpper * upperCellArea) / lowerCellArea;
+
+                    _upperGrid.AddWaterAtWorldPos(transform.position, -deltaHeightUpper);
+                    _lowerGrid.AddWaterAtWorldPos(transform.position, deltaHeightLower);
+                }
+            }
+
+            // 1B. Montée : tant qu'il y a du surplus en attente dans l'étage inférieur, on le transfère en haut !
+            float overflowFromLower = _lowerGrid.ConsumeOverflowVolume();
+            if (overflowFromLower > 0.0001f)
+            {
+                float deltaHeightUpper = overflowFromLower / upperCellArea;
+                _upperGrid.AddWaterAtWorldPos(transform.position, deltaHeightUpper);
+            }
+// 1A. Descente (gravité) : seulement si l'étage du bas n'est PAS saturé (< 90%) et qu'il n'y a pas d'overflow
+            else if (lowerRatio < 0.90f)
+            {
+                float hUpper = _upperGrid.GetWaterHeightAtWorldPos(transform.position);
+                if (hUpper > 0.001f)
+                {
+                    float flowRateM3s = dischargeCoefficient * openArea * Mathf.Sqrt(2f * g * hUpper);
+                    float volumeToTransfer = flowRateM3s * dt;
+
+                    float deltaHeightUpper = Mathf.Min(hUpper, volumeToTransfer / upperCellArea);
+                    float deltaHeightLower = (deltaHeightUpper * upperCellArea) / lowerCellArea;
+
+                    _upperGrid.AddWaterAtWorldPos(transform.position, -deltaHeightUpper);
+                    _lowerGrid.AddWaterAtWorldPos(transform.position, deltaHeightLower);
+                }
+            }
         }
         // Cas 2 : Sas extérieur ouvert vers l'océan
         else if (_lowerGrid != null && _upperGrid == null)
@@ -136,8 +176,8 @@ public class WaterSas : MonoBehaviour
     {
         return _animProgress > 0f; // 0f pile = fermée à 100%, les carrés rouges apparaissent à la frame exacte !
     }
-    
-    
+
+
     private void UpdateDoorMovement()
     {
         float target = _isOpen ? 1f : 0f;
@@ -163,7 +203,7 @@ public class WaterSas : MonoBehaviour
             visual.localRotation = Quaternion.Slerp(_closedLocalRot, openRot, smoothT);
         }
     }
-    
+
     private void OnTriggerEnter(Collider other)
     {
         if (other.CompareTag("Player"))
@@ -190,5 +230,6 @@ public class WaterSas : MonoBehaviour
 
     [ContextMenu("Ouvrir / Fermer la porte")]
     public void ToggleDoor() => _isOpen = !_isOpen;
+
     public void SetOpen(bool open) => _isOpen = open;
 }
