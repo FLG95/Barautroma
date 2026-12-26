@@ -678,11 +678,12 @@ public class PlayerMovement : MonoBehaviour
         }
         else
         {
+            _cameraController.ExitSeatedMode();
+            
             _rb.rotation = Quaternion.identity;
             _rb.angularVelocity = Vector3.zero;
             transform.rotation = Quaternion.identity;
 
-            _cameraController.ExitSeatedMode();
 
             _lastVisualSubYaw = boardedSubmarine.GetSubTransform().eulerAngles.y;
             _hasLastVisualSubYaw = true;
