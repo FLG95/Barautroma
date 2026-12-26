@@ -1,14 +1,10 @@
-using NUnit.Framework.Internal.Filters;
-using Unity.Collections;
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 [RequireComponent(typeof(Rigidbody))]
 public class PlayerMovement : MonoBehaviour
 {
-    [Header("Player Movement")] [SerializeField]
-    private float walkspeed = 5f;
-
+    [Header("Player Movement")]
+    [SerializeField] private float walkspeed = 5f;
     [SerializeField] private float runspeed = 7f;
     [SerializeField] private float swimSpeed = 2f;
     [SerializeField] private float swimSprintSpeed = 3f;
@@ -20,19 +16,14 @@ public class PlayerMovement : MonoBehaviour
     [SerializeField] private float maxSlopeAngle = 45f;
 
     private float _moveSpeed = 5f;
-
     private RaycastHit slopeHit;
 
     [SerializeField] private float playerHeight = 2f;
-
     [SerializeField] private Transform cameraTransform;
-
     [SerializeField] private Transform orientation;
-
     [SerializeField] private LayerMask groundLayerMask;
 
     private Rigidbody _rb;
-
     private Vector2 _moveInput;
 
     private bool _readyToJump = true;
@@ -51,21 +42,21 @@ public class PlayerMovement : MonoBehaviour
         walking,
         sprinting,
         air,
-
     }
 
     private bool _isSprinting;
     private bool _isSwimming;
-
     private Vector3 movedirection;
 
-    [Header("Submarine Piloting")] [SerializeField]
-    private SubmarineNavigation activeSubmarine;
-
-    [SerializeField] private SubmarineNavigation nearbySubmarine;
+    [Header("Submarine Piloting")]
+    [SerializeField] private SubmarineNavigation activeSubmarine;
     [SerializeField] private SubmarineNavigation boardedSubmarine;
     [SerializeField] private float maxRayDistance = 5f;
 
+    [Header("Interaction Raycast")]
+    [SerializeField] private float interactDistance = 3.5f;
+    [SerializeField] private LayerMask interactLayerMask = ~0; // Tout par défaut
+    
     private Vector2 _pointerScreenPos;
 
     [SerializeField] private bool _isPiloting = false;
@@ -84,10 +75,9 @@ public class PlayerMovement : MonoBehaviour
     private float _pilotingLocalYaw;
 
     private SubmarineRoom _currentRoom;
-
     private UnderwaterEnvironmentController _underwaterEnvironmentController;
+    private InventoryUIManager _inventoryUIManager;
 
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
         _rb = GetComponent<Rigidbody>();
@@ -96,11 +86,16 @@ public class PlayerMovement : MonoBehaviour
 
         _cameraController = GetComponent<CameraController>();
         _underwaterEnvironmentController = GetComponent<UnderwaterEnvironmentController>();
-
+        _inventoryUIManager = FindFirstObjectByType<InventoryUIManager>();
     }
 
     private void Update()
     {
+        if (mainCamera != null)
+        {
+            Debug.DrawRay(mainCamera.transform.position, mainCamera.transform.forward * interactDistance, Color.cyan);
+        }
+        
         if (boardedSubmarine == null)
         {
             _underwaterEnvironmentController.SetIsInsideSubmarine(false);
@@ -114,10 +109,9 @@ public class PlayerMovement : MonoBehaviour
         {
             Ray ray = mainCamera.ScreenPointToRay(_pointerScreenPos);
             activeSubmarine.UpdateScreenInputFromRay(ray, maxRayDistance);
-
         }
 
-        //Sync player rot with sub if piloting or with world if not
+        // Sync player rot with sub if piloting or with world if not
         if (_isPiloting && activeSubmarine != null)
         {
             _cameraController.SetSeatedInSubmarine(
@@ -143,7 +137,6 @@ public class PlayerMovement : MonoBehaviour
         {
             _hasLastVisualSubYaw = false;
         }
-
     }
 
     private void FixedUpdate()
@@ -180,7 +173,7 @@ public class PlayerMovement : MonoBehaviour
 
             return;
         }
-        
+
         _isSwimming = IsFlooded();
         if (!_isSwimming)
         {
@@ -193,7 +186,6 @@ public class PlayerMovement : MonoBehaviour
             Rigidbody subRb = boardedSubmarine.GetSubRigidbody();
             Transform subTransform = boardedSubmarine.GetSubTransform();
             float dt = Time.fixedDeltaTime;
-
 
             // 1. Vitesses exactes à la fin du pas physique
             Vector3 predictedSubVel = boardedSubmarine.GetPredictedLinearVelocity(dt);
@@ -276,10 +268,9 @@ public class PlayerMovement : MonoBehaviour
 
     private void ApplyLocalMovement(Transform subTransform)
     {
-        // On désactive le damping global de Unity (on gère le freinage en local juste après)
         _rb.linearDamping = 0f;
         _rb.useGravity = false;
-        
+
         if (_isSwimming)
         {
             _moveSpeed = _isSprinting ? swimSprintSpeed : swimSpeed;
@@ -297,10 +288,9 @@ public class PlayerMovement : MonoBehaviour
 
             return;
         }
-        
+
         _moveSpeed = _isSprinting ? runspeed : walkspeed;
 
-        // Convertit la direction de marche (orientation.forward / right) dans le repère local du sous-marin
         Vector3 worldMoveDir = orientation.forward * _moveInput.y + orientation.right * _moveInput.x;
         Vector3 localMoveDir = subTransform.InverseTransformDirection(worldMoveDir).normalized;
 
@@ -336,8 +326,7 @@ public class PlayerMovement : MonoBehaviour
 
             return;
         }
-        
-        // 1. Freinage horizontal (X et Z locaux uniquement, jamais sur Y pour ne pas freiner le saut/chute)
+
         if (_isGrounded)
         {
             Vector2 flatLocalVel = new Vector2(_localVelocity.x, _localVelocity.z);
@@ -350,7 +339,6 @@ public class PlayerMovement : MonoBehaviour
             _localVelocity.z = flatLocalVel.y;
         }
 
-        // 2. Limitation de vitesse maximale dans le repère du sous-marin
         if (OnSlope() && !_isExitingSlope)
         {
             if (_localVelocity.magnitude > _moveSpeed)
@@ -368,32 +356,14 @@ public class PlayerMovement : MonoBehaviour
         }
     }
 
-
-    public void OnMove(InputAction.CallbackContext context)
-    {
-        if (_isInventoryOpen)
-        {
-            _moveInput = Vector2.zero;
-            return;
-        }
-
-        _moveInput = context.ReadValue<Vector2>();
-        if (_isPiloting)
-        {
-            activeSubmarine.SetForwardInput(_moveInput.y);
-        }
-    }
-
     private void MovementStateHandler()
     {
-
         if (_isGrounded && !_isSprinting && !_isSwimming)
         {
             movementState = MovementState.walking;
             _rb.linearDamping = groundDrag;
             _moveSpeed = walkspeed;
             _rb.useGravity = !OnSlope();
-
         }
         else if (_isGrounded && _isSprinting && !_isSwimming)
         {
@@ -401,28 +371,16 @@ public class PlayerMovement : MonoBehaviour
             _rb.linearDamping = groundDrag;
             _moveSpeed = runspeed;
             _rb.useGravity = !OnSlope();
-
         }
         else if (!_isGrounded && !_isSwimming)
         {
             movementState = MovementState.air;
             _rb.linearDamping = 0;
             _rb.useGravity = !OnSlope();
-
-
         }
         else if (_isSwimming)
         {
-            if (_isSprinting)
-            {
-                _moveSpeed = swimSprintSpeed;
-            }
-            else
-            {
-                _moveSpeed = swimSpeed;
-
-            }
-
+            _moveSpeed = _isSprinting ? swimSprintSpeed : swimSpeed;
             _rb.useGravity = false;
             _rb.linearDamping = waterDrag;
         }
@@ -435,7 +393,6 @@ public class PlayerMovement : MonoBehaviour
 
     private void MovePlayer()
     {
-        // On sub not moving
         if (boardedSubmarine != null && _isGrounded && _moveInput.sqrMagnitude < 0.01f)
         {
             Vector3 subVel = boardedSubmarine.GetCurrentVelocity();
@@ -458,7 +415,6 @@ public class PlayerMovement : MonoBehaviour
             return;
         }
 
-        //not swimming
         movedirection = orientation.forward * _moveInput.y + orientation.right * _moveInput.x;
 
         if (OnSlope() && !_isExitingSlope)
@@ -475,16 +431,14 @@ public class PlayerMovement : MonoBehaviour
         {
             _rb.AddForce(movedirection.normalized * (_moveSpeed * 10f), ForceMode.Force);
         }
-        else if (!_isGrounded)
+        else
         {
             _rb.AddForce(movedirection.normalized * (_moveSpeed * 10f * airMultiplier), ForceMode.Force);
         }
     }
 
-
     private void SpeedControl()
     {
-
         Vector3 subVel = (boardedSubmarine != null && !_isSwimming)
             ? boardedSubmarine.GetCurrentVelocity()
             : Vector3.zero;
@@ -496,45 +450,23 @@ public class PlayerMovement : MonoBehaviour
             {
                 _rb.linearVelocity = _rb.linearVelocity.normalized * _moveSpeed;
             }
-
             return;
         }
 
-        // On Slope
         if (OnSlope() && !_isExitingSlope)
         {
             if (_rb.linearVelocity.magnitude > _moveSpeed)
-                _rb.linearVelocity = _rb.linearVelocity = subVel + (relativeVel.normalized * _moveSpeed);
-
+                _rb.linearVelocity = subVel + (relativeVel.normalized * _moveSpeed);
         }
-        // Not On Slope
         else
         {
             Vector3 flatRelVel = new Vector3(relativeVel.x, 0f, relativeVel.z);
             if (flatRelVel.magnitude > _moveSpeed)
             {
                 Vector3 limitedFlat = flatRelVel.normalized * _moveSpeed;
-                // On conserve _rb.linearVelocity.y intact pour ne jamais casser le saut ni la gravité
                 _rb.linearVelocity =
                     new Vector3(subVel.x + limitedFlat.x, _rb.linearVelocity.y, subVel.z + limitedFlat.z);
             }
-        }
-    }
-
-    public void OnJump(InputAction.CallbackContext context)
-    {
-        if (_isInventoryOpen) return;
-
-        if (_isSwimming)
-        {
-            if (context.performed) _isSwimmingUp = true;
-            else if (context.canceled) _isSwimmingUp = false;
-        }
-        else if (context.performed && _isGrounded && _readyToJump)
-        {
-            _readyToJump = false;
-            Jump();
-            Invoke(nameof(ResetJump), jumpCooldown);
         }
     }
 
@@ -544,7 +476,6 @@ public class PlayerMovement : MonoBehaviour
 
         if (boardedSubmarine != null && !_isSwimming)
         {
-            // Ajuste le multiplicateur (ex: 0.65f) pour que la hauteur du saut à bord soit identique à celle au sol
             _localVelocity.y = jumpForce * 0.65f;
         }
         else
@@ -554,28 +485,14 @@ public class PlayerMovement : MonoBehaviour
         }
     }
 
-
     private void ResetJump()
     {
         _readyToJump = true;
         _isExitingSlope = false;
     }
 
-    public void OnSprint(InputAction.CallbackContext context)
-    {
-        if (_isInventoryOpen)
-        {
-            _isSprinting = false;
-            return;
-        }
-
-        if (context.performed) _isSprinting = true;
-        else if (context.canceled) _isSprinting = false;
-    }
-
     public bool OnSlope()
     {
-
         if (Physics.Raycast(_rb.position, Vector3.down, out slopeHit, playerHeight * 0.5f + 0.3f, groundLayerMask,
                 QueryTriggerInteraction.Ignore))
         {
@@ -584,22 +501,6 @@ public class PlayerMovement : MonoBehaviour
         }
 
         return false;
-    }
-
-
-    public void OnCrouch(InputAction.CallbackContext context)
-    {
-        if (_isInventoryOpen)
-        {
-            _isSwimmingDown = false;
-            return;
-        }
-
-        if (_isSwimming)
-        {
-            if (context.performed) _isSwimmingDown = true;
-            else if (context.canceled) _isSwimmingDown = false;
-        }
     }
 
     public void ClimbLadder(Transform destination)
@@ -611,69 +512,134 @@ public class PlayerMovement : MonoBehaviour
         }
     }
 
-    public void OnInterract(InputAction.CallbackContext context)
-    {
-        _isInteracting = context.performed;
+    // --- Méthodes appelées par PlayerInputHandler ---
 
-        if (context.performed)
+    public void SetMoveInput(Vector2 input)
+    {
+        if (_isInventoryOpen)
         {
-            if (_isPiloting)
-            {
-                // Quitter le pilotage même si le collider a bougé
-                TogglePiloting(null);
-            }
-            else if (nearbySubmarine != null)
-            {
-                TogglePiloting(nearbySubmarine);
-            }
-            else
-            {
-                _isInteracting = true;
-            }
+            _moveInput = Vector2.zero;
+            return;
         }
-        else if (context.canceled)
+
+        _moveInput = input;
+        if (_isPiloting && activeSubmarine != null)
         {
-            _isInteracting = false;
+            activeSubmarine.SetForwardInput(_moveInput.y);
         }
     }
 
-    public void OnMousePosition(InputAction.CallbackContext context)
+    public void HandleJumpPerformed()
     {
-        _pointerScreenPos = context.ReadValue<Vector2>();
+        if (_isInventoryOpen) return;
+
+        if (_isSwimming)
+        {
+            _isSwimmingUp = true;
+        }
+        else if (_isGrounded && _readyToJump)
+        {
+            _readyToJump = false;
+            Jump();
+            Invoke(nameof(ResetJump), jumpCooldown);
+        }
     }
 
-    public void OnLeftClick(InputAction.CallbackContext context)
+    public void HandleJumpCanceled()
+    {
+        if (_isSwimming)
+            _isSwimmingUp = false;
+    }
+
+    public void SetSprinting(bool isSprinting)
+    {
+        if (_isInventoryOpen)
+        {
+            _isSprinting = false;
+            return;
+        }
+
+        _isSprinting = isSprinting;
+    }
+
+    public void SetCrouching(bool isCrouching)
+    {
+        if (_isInventoryOpen)
+        {
+            _isSwimmingDown = false;
+            return;
+        }
+
+        if (_isSwimming)
+            _isSwimmingDown = isCrouching;
+    }
+
+    public void HandleInteractPerformed()
+    {
+        _isInteracting = true;
+
+        // 1. Si un coffre est déjà ouvert, rappuyer sur Interact le ferme toujours
+        if (_isInventoryOpen && _inventoryUIManager != null)
+        {
+            _inventoryUIManager.CloseChest();
+            return;
+        }
+
+        // 2. Si on pilote le sous-marin, on quitte le pilotage
+        if (_isPiloting)
+        {
+            TogglePiloting(null);
+            return;
+        }
+
+        // 3. Raycast depuis le centre de la caméra
+        if (mainCamera != null)
+        {
+            Ray ray = new Ray(mainCamera.transform.position, mainCamera.transform.forward);
+            if (Physics.Raycast(ray, out RaycastHit hit, interactDistance, interactLayerMask, QueryTriggerInteraction.Ignore))
+            {
+                var interactable = hit.collider.GetComponentInParent<IInteractable>();
+                if (interactable != null)
+                {
+                    interactable.Interact(this);
+                    return;
+                }
+            }
+        }
+        
+    }
+    public void HandleInteractCanceled()
+    {
+        _isInteracting = false;
+    }
+
+    public void SetPointerScreenPos(Vector2 screenPos)
+    {
+        _pointerScreenPos = screenPos;
+    }
+
+    public void SetHoldingNavigate(bool isHolding)
     {
         if (!_isPiloting) return;
-
-        if (context.performed)
-        {
-            _isHoldingNavigate = true;
-        }
-        else if (context.canceled)
-        {
-            _isHoldingNavigate = false;
-        }
+        _isHoldingNavigate = isHolding;
     }
 
-    public void OnRightClick(InputAction.CallbackContext context)
+    public void CancelSubmarineNavigation()
     {
-        if (_isPiloting && context.performed && activeSubmarine != null)
+        if (_isPiloting && activeSubmarine != null)
         {
             activeSubmarine.CancelNavigation();
         }
     }
 
-    public void OnFloodingSubmarine(InputAction.CallbackContext context)
+    public void ToggleRoomFlooding()
     {
-        if (!context.performed || boardedSubmarine == null) return;
-
-        if (_currentRoom == null) return;
-
+        if (boardedSubmarine == null || _currentRoom == null) return;
         _currentRoom.SetIsFlooding(!_currentRoom.GetIsFlooding());
     }
 
-    // Call this when interacting with the submarine's helm/console
+    // --- Sous-marin & État ---
+
     public void TogglePiloting(SubmarineNavigation submarine)
     {
         _isPiloting = !_isPiloting;
@@ -696,7 +662,6 @@ public class PlayerMovement : MonoBehaviour
             _rb.linearVelocity = subRb.GetPointVelocity(helmPos.position);
             _rb.angularVelocity = Vector3.zero;
 
-            // Calcule la direction vers l'écran dans le repère LOCAL du sous-marin
             Vector3 localEyePos = subTransform.InverseTransformPoint(helmPos.position) +
                                   Vector3.up * cameraHeadPos.localPosition.y;
             Vector3 localScreenPos = subTransform.InverseTransformPoint(submarine.GetScreenTransform().position);
@@ -714,26 +679,18 @@ public class PlayerMovement : MonoBehaviour
         }
         else
         {
-            // 1. Redresse la capsule physique à la verticale EN PREMIER
             _rb.rotation = Quaternion.identity;
             _rb.angularVelocity = Vector3.zero;
             transform.rotation = Quaternion.identity;
 
-            // 2. Aligne la caméra et le modèle visuel sur le cap monde actuel sans saut
             _cameraController.ExitSeatedMode();
 
-            // 3. Synchronise immédiatement _lastVisualSubYaw pour que yawDelta == 0 au prochain Update()
             _lastVisualSubYaw = boardedSubmarine.GetSubTransform().eulerAngles.y;
             _hasLastVisualSubYaw = true;
 
             Cursor.lockState = CursorLockMode.Locked;
             Cursor.visible = false;
         }
-    }
-
-    public void SetNearbySubmarine(SubmarineNavigation submarine)
-    {
-        nearbySubmarine = submarine;
     }
 
     public bool GetIsPiloting()
@@ -751,26 +708,22 @@ public class PlayerMovement : MonoBehaviour
         boardedSubmarine = sub;
         _hasLocalSubPos = false;
         _hasLastVisualSubYaw = false;
-        
-        // Synchronisation immédiate (évite la frame de décalage avec Update/FixedUpdate)
+
         if (_underwaterEnvironmentController != null)
             _underwaterEnvironmentController.SetIsInsideSubmarine(sub != null);
 
         if (sub == null)
-            _isSwimming = true; // Dehors = dans l'océan immédiatement
+            _isSwimming = true;
     }
 
     private bool IsFlooded()
     {
-        // Dehors (pas à bord d'un sous-marin) = dans l'océan -> toujours sous l'eau
         if (boardedSubmarine == null) return true;
-
-        // À bord mais pas dans un trigger de salle valide -> sec par défaut (évite la NullReferenceException)
         if (_currentRoom == null) return false;
 
         if (_currentRoom.floodLevel > 0.001f)
         {
-            float waterY = _currentRoom.GetWaterWorldY(transform.position); // ou transform.position
+            float waterY = _currentRoom.GetWaterWorldY(transform.position);
             float playerMiddleY = _rb != null ? _rb.position.y : transform.position.y;
             return waterY >= playerMiddleY;
         }
@@ -781,18 +734,15 @@ public class PlayerMovement : MonoBehaviour
     public void SetSubmarineRoom(SubmarineRoom subRoom)
     {
         _currentRoom = subRoom;
-        
     }
 
     public void ClearCurrentRoom(SubmarineRoom room)
     {
-        // Évite d'effacer la nouvelle salle si le joueur chevauche deux triggers
         if (_currentRoom == room)
         {
             _currentRoom = null;
             _underwaterEnvironmentController.ClearCurrentRoom(room);
             SetBoardedSubmarine(null);
-            
         }
     }
 
@@ -800,7 +750,7 @@ public class PlayerMovement : MonoBehaviour
     {
         return _isInteracting;
     }
-    
+
     public void SetInventoryOpen(bool isOpen)
     {
         _isInventoryOpen = isOpen;
@@ -812,10 +762,10 @@ public class PlayerMovement : MonoBehaviour
             _isSwimmingDown = false;
         }
     }
-    
+
     public bool GetIsInventoryOpen()
     {
         return _isInventoryOpen;
     }
-
+    
 }

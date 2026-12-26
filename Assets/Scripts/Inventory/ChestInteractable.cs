@@ -1,68 +1,31 @@
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 [RequireComponent(typeof(InventoryContainer))]
-public class ChestInteractable : MonoBehaviour
+public class ChestInteractable : MonoBehaviour, IInteractable
 {
-    public InputActionReference interactAction; // Action type Button (ex: touche E)
-    private InventoryContainer chestInventory;
-    private InventoryUIManager uiManager;
-    private bool playerInRange;
+    private InventoryContainer _chestInventory;
+    private InventoryUIManager _uiManager;
 
     private void Awake()
     {
-        chestInventory = GetComponent<InventoryContainer>();
-        uiManager = FindFirstObjectByType<InventoryUIManager>();
+        _chestInventory = GetComponent<InventoryContainer>();
+        _uiManager = FindFirstObjectByType<InventoryUIManager>();
     }
 
-    private void OnEnable()
+    public InventoryContainer GetInventory() => _chestInventory;
+
+    public void Interact(PlayerMovement player)
     {
-        if (interactAction != null)
-        {
-            interactAction.action.Enable();
-            interactAction.action.performed += OnInteract;
-        }
+        if (_uiManager == null) return;
+
+        if (_uiManager.currentChest == _chestInventory)
+            _uiManager.CloseChest();
+        else
+            _uiManager.OpenChest(_chestInventory);
     }
 
-    private void OnDisable()
+    public string GetInteractPrompt()
     {
-        if (interactAction != null)
-        {
-            interactAction.action.performed -= OnInteract;
-            interactAction.action.Disable();
-        }
-    }
-
-    private void OnInteract(InputAction.CallbackContext ctx)
-    {
-        if (uiManager == null) return;
-
-        // 1. Si ce coffre est déjà ouvert, on le ferme toujours (peu importe playerInRange)
-        if (uiManager.currentChest == chestInventory)
-        {
-            uiManager.CloseChest();
-            return;
-        }
-
-        // 2. Sinon, on l'ouvre uniquement si le joueur est à portée
-        if (playerInRange)
-        {
-            uiManager.OpenChest(chestInventory);
-        }
-    }
-
-    private void OnTriggerEnter(Collider other)
-    {
-        if (other.CompareTag("Player")) playerInRange = true;
-    }
-
-    private void OnTriggerExit(Collider other)
-    {
-        if (other.CompareTag("Player"))
-        {
-            playerInRange = false;
-            if (uiManager.currentChest == chestInventory)
-                uiManager.CloseChest();
-        }
+        return "Ouvrir le coffre";
     }
 }

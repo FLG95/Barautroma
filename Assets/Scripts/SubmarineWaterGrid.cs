@@ -21,7 +21,7 @@ public class SubmarineWaterGrid : MonoBehaviour
     public float floorMaxY = 2.8f; // Haut de cet étage (plafond)
 
     [Header("Océan (extérieur)")] 
-    public float oceanWaterHeight = 5f; // Hauteur de pression de l'océan
+    public float oceanWaterHeight = 10f; // Hauteur de pression de l'océan
     public float oceanFlowMultiplier = 5f; // Multiplicateur de flux quand une porte s'ouvre sur l'océan
 
     [Header("Étage (filtre vertical en local)")]

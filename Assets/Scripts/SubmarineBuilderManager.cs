@@ -812,7 +812,6 @@ public class SubmarineBuilderManager : MonoBehaviour
         return result;
     }
     
-    [ContextMenu("Afficher / Cacher les murs droits")]
     public void ToggleRightWalls()
     {
         hideRightWalls = !hideRightWalls;
@@ -850,7 +849,6 @@ public class SubmarineBuilderManager : MonoBehaviour
         }
     }
     
-    [ContextMenu("Afficher / Cacher les gizmos des particules")]
     public void ToggleParticleGizmos()
     {
         hideParticleGizmos = !hideParticleGizmos;

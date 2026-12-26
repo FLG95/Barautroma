@@ -1,30 +1,27 @@
 using UnityEngine;
 
-public class Ladder : MonoBehaviour
+public class Ladder : MonoBehaviour, IInteractable
 {
 
     [SerializeField] private Transform destinationA;
-
     [SerializeField] private Transform destinationB;
-
     
-    private void OnTriggerStay(Collider other)
+    public void Interact(PlayerMovement player)
     {
-        if (other.gameObject.CompareTag("Player"))
-        {
-            var player = other.gameObject.GetComponent<PlayerMovement>();
-            if (player != null)
-            {
-                var playerPos = player.transform.position;
+        var playerPos = player.transform.position;
 
-                var distToUp = Vector3.Distance(playerPos, destinationB.position);
-                var distToDown = Vector3.Distance(playerPos, destinationA.position);
+        var distToUp = Vector3.Distance(playerPos, destinationB.position);
+        var distToDown = Vector3.Distance(playerPos, destinationA.position);
 
-                if (distToUp < distToDown)
-                    player.ClimbLadder(destinationA);
-                else
-                    player.ClimbLadder(destinationB);
-            }
-        }
+        if (distToUp < distToDown)
+            player.ClimbLadder(destinationA);
+        else
+            player.ClimbLadder(destinationB);
+    }
+
+    public string GetInteractPrompt()
+    {
+        return "Use ladder";
+        
     }
 }

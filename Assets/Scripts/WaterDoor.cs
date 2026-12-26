@@ -1,6 +1,6 @@
 using UnityEngine;
 
-public class WaterDoor : MonoBehaviour
+public class WaterDoor : MonoBehaviour, IInteractable
 {
     private SubmarineWaterGrid waterGrid;
     
@@ -21,8 +21,6 @@ public class WaterDoor : MonoBehaviour
     private Vector3 _closedLocalScale;
     private bool _lastOpenState;
 
-    private PlayerMovement _currentPlayer;
-    private bool _wasInteracting;
     private Vector2 _openingSize;
     private float _doorThickness;
     private bool _isOpen;
@@ -31,8 +29,8 @@ public class WaterDoor : MonoBehaviour
     
     public Vector2 GetOpeningSize()
     {
-        Transform Visual = transform.parent.Find("Visual").GetComponent<Transform>();
-        return new Vector2(Visual.localScale.x, Visual.localScale.y);
+        Transform visualTransform = transform.Find("Visual");
+        return new Vector2(visualTransform.localScale.x, visualTransform.localScale.y);
     }
     
     private void Awake()
@@ -52,10 +50,10 @@ public class WaterDoor : MonoBehaviour
 
     private void Start()
     {
-        Transform Visual = transform.parent.Find("Visual").GetComponent<Transform>();
-        _openingSize.x = Visual.localScale.x;
-        _openingSize.y = Visual.localScale.y;
-        _doorThickness = Visual.localScale.z;
+        Transform visualTransform = transform.Find("Visual");
+        _openingSize.x = visualTransform.localScale.x;
+        _openingSize.y = visualTransform.localScale.y;
+        _doorThickness = visualTransform.localScale.z;
         
         _animProgress = _isOpen ? 1f : 0f;
         _lastGridOpenState = IsPhysicallyOpen();
@@ -65,7 +63,6 @@ public class WaterDoor : MonoBehaviour
     private void Update()
     {
         UpdateDoorMovement();
-        HandlePlayerInteraction();
 
         bool physicallyOpen = IsPhysicallyOpen();
         if (physicallyOpen != _lastGridOpenState)
@@ -121,31 +118,18 @@ public class WaterDoor : MonoBehaviour
         }
     }
     
-    private void OnTriggerEnter(Collider other)
-    {
-        if (other.CompareTag("Player"))
-            _currentPlayer = other.GetComponent<PlayerMovement>();
-    }
-
-    private void OnTriggerExit(Collider other)
-    {
-        if (other.CompareTag("Player"))
-        {
-            _currentPlayer = null;
-            _wasInteracting = false;
-        }
-    }
-
-    private void HandlePlayerInteraction()
-    {
-        if (_currentPlayer == null) return;
-        bool isInteracting = _currentPlayer.GetIsInteracting();
-        if (isInteracting && !_wasInteracting)
-            ToggleDoor();
-        _wasInteracting = isInteracting;
-    }
-
-    [ContextMenu("Ouvrir / Fermer la porte")]
     public void ToggleDoor() => _isOpen = !_isOpen;
     public void SetOpen(bool open) => _isOpen = open;
+    
+    public void Interact(PlayerMovement player)
+    {
+        ToggleDoor();
+        
+    }
+
+    public string GetInteractPrompt()
+    {
+        return _isOpen ? "Fermer la porte" : "Ouvrir la porte";
+        
+    }
 }

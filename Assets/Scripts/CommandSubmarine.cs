@@ -1,6 +1,6 @@
 using UnityEngine;
 
-public class CommandSubmarine : MonoBehaviour
+public class CommandSubmarine : MonoBehaviour, IInteractable
 {
     private SubmarineNavigation _submarine;
 
@@ -9,16 +9,15 @@ public class CommandSubmarine : MonoBehaviour
         if (_submarine == null)
             _submarine = transform.parent.parent.GetComponentInChildren<SubmarineNavigation>();
     }
-
-    private void OnTriggerEnter(Collider other)
+    
+    public void Interact(PlayerMovement player)
     {
-        if (other.CompareTag("Player") && other.TryGetComponent(out PlayerMovement player))
-            player.SetNearbySubmarine(_submarine);
+        player.TogglePiloting(_submarine);
     }
 
-    private void OnTriggerExit(Collider other)
+    public string GetInteractPrompt()
     {
-        if (other.CompareTag("Player") && other.TryGetComponent(out PlayerMovement player))
-            player.SetNearbySubmarine(null);
+        return "Piloter le Sous marin";
     }
+    
 }

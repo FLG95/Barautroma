@@ -44,7 +44,6 @@ GameObject:
   - component: {fileID: 710083185488432211}
   - component: {fileID: 7276837092400822940}
   - component: {fileID: 2318905706109509302}
-  - component: {fileID: 2347216277294733648}
   m_Layer: 7
   m_Name: Ladder
   m_TagString: Untagged
@@ -161,27 +160,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Ladder
   destinationA: {fileID: 2526061525263442682}
   destinationB: {fileID: 3433206091803003388}
---- !u!65 &2347216277294733648
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2018337027439110065}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 1
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 1, y: 1, z: 2}
-  m_Center: {x: 0, y: 0, z: 0}
 --- !u!1 &8076194971898471699
 GameObject:
   m_ObjectHideFlags: 0

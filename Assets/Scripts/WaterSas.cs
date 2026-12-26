@@ -1,6 +1,6 @@
 using UnityEngine;
 
-public class WaterSas : MonoBehaviour
+public class WaterSas : MonoBehaviour, IInteractable
 {
     [Header("Animation physique")]
     [SerializeField] private DoorType doorType = DoorType.Sliding;
@@ -50,7 +50,6 @@ public class WaterSas : MonoBehaviour
     private void Update()
     {
         UpdateDoorMovement();
-        HandlePlayerInteraction();
 
         bool physicallyOpen = IsPhysicallyOpen();
         if (physicallyOpen != _lastPhysicallyOpen)
@@ -87,24 +86,7 @@ public class WaterSas : MonoBehaviour
             visual.localRotation = Quaternion.Slerp(_closedLocalRot, openRot, smoothT);
         }
     }
-
-    private void OnTriggerEnter(Collider other)
-    {
-        if (other.CompareTag("Player")) _currentPlayer = other.GetComponent<PlayerMovement>();
-    }
-
-    private void OnTriggerExit(Collider other)
-    {
-        if (other.CompareTag("Player")) { _currentPlayer = null; _wasInteracting = false; }
-    }
-
-    private void HandlePlayerInteraction()
-    {
-        if (_currentPlayer == null) return;
-        bool isInteracting = _currentPlayer.GetIsInteracting();
-        if (isInteracting && !_wasInteracting) ToggleDoor();
-        _wasInteracting = isInteracting;
-    }
+    
     
     public Vector2 GetOpeningSize()
     {
@@ -115,4 +97,16 @@ public class WaterSas : MonoBehaviour
     [ContextMenu("Ouvrir / Fermer la porte")]
     public void ToggleDoor() => _isOpen = !_isOpen;
     public void SetOpen(bool open) => _isOpen = open;
+    
+    public void Interact(PlayerMovement player)
+    {
+        ToggleDoor();
+        
+    }
+
+    public string GetInteractPrompt()
+    {
+        return _isOpen ? "Fermer la porte" : "Ouvrir la porte";
+        
+    }
 }
