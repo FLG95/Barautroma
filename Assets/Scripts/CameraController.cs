@@ -32,8 +32,8 @@ public class CameraController : MonoBehaviour
 
     public void OnLook(InputAction.CallbackContext context)
     {
-        if (_player != null && _player.GetIsPiloting()) return;
-
+        if (_player != null && (_player.GetIsPiloting() || _player.GetIsInventoryOpen())) return;
+        
         var input = context.ReadValue<Vector2>();
 
         _yRotation += input.x * sensitivity * 0.2f;

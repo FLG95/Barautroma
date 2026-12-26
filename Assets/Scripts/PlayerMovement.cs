@@ -42,6 +42,7 @@ public class PlayerMovement : MonoBehaviour
     private bool _isSwimmingUp;
     private bool _isSwimmingDown;
     private bool _isInteracting;
+    private bool _isInventoryOpen;
 
     private MovementState movementState;
 
@@ -370,6 +371,12 @@ public class PlayerMovement : MonoBehaviour
 
     public void OnMove(InputAction.CallbackContext context)
     {
+        if (_isInventoryOpen)
+        {
+            _moveInput = Vector2.zero;
+            return;
+        }
+
         _moveInput = context.ReadValue<Vector2>();
         if (_isPiloting)
         {
@@ -516,12 +523,12 @@ public class PlayerMovement : MonoBehaviour
 
     public void OnJump(InputAction.CallbackContext context)
     {
+        if (_isInventoryOpen) return;
 
         if (_isSwimming)
         {
             if (context.performed) _isSwimmingUp = true;
             else if (context.canceled) _isSwimmingUp = false;
-
         }
         else if (context.performed && _isGrounded && _readyToJump)
         {
@@ -556,14 +563,14 @@ public class PlayerMovement : MonoBehaviour
 
     public void OnSprint(InputAction.CallbackContext context)
     {
-        if (context.performed)
-        {
-            _isSprinting = true;
-        }
-        else if (context.canceled)
+        if (_isInventoryOpen)
         {
             _isSprinting = false;
+            return;
         }
+
+        if (context.performed) _isSprinting = true;
+        else if (context.canceled) _isSprinting = false;
     }
 
     public bool OnSlope()
@@ -582,6 +589,12 @@ public class PlayerMovement : MonoBehaviour
 
     public void OnCrouch(InputAction.CallbackContext context)
     {
+        if (_isInventoryOpen)
+        {
+            _isSwimmingDown = false;
+            return;
+        }
+
         if (_isSwimming)
         {
             if (context.performed) _isSwimmingDown = true;
@@ -786,6 +799,23 @@ public class PlayerMovement : MonoBehaviour
     public bool GetIsInteracting()
     {
         return _isInteracting;
+    }
+    
+    public void SetInventoryOpen(bool isOpen)
+    {
+        _isInventoryOpen = isOpen;
+        if (isOpen)
+        {
+            _moveInput = Vector2.zero;
+            _isSprinting = false;
+            _isSwimmingUp = false;
+            _isSwimmingDown = false;
+        }
+    }
+    
+    public bool GetIsInventoryOpen()
+    {
+        return _isInventoryOpen;
     }
 
 }

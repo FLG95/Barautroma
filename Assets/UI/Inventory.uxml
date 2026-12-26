@@ -1,0 +1,14 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements">
+    <Style src="Inventory.uss" />
+    <ui:VisualElement name="root" class="root" picking-mode="Ignore">
+        
+        <!-- Panneau du coffre (au-dessus de la barre) -->
+        <ui:VisualElement name="chest-panel" class="chest-panel">
+            <ui:VisualElement name="chest-grid" class="chest-grid" />
+        </ui:VisualElement>
+
+        <!-- Barre d'inventaire unique en bas -->
+        <ui:VisualElement name="hotbar" class="hotbar" />
+        
+    </ui:VisualElement>
+</ui:UXML>
