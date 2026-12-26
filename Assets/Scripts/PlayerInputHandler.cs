@@ -7,12 +7,14 @@ public class PlayerInputHandler : MonoBehaviour
     private PlayerMovement _playerMovement;
     private HotbarController _hotbarController;
     private InventoryUIManager _uiManager;
+    private HeldItemController _heldItemController;
 
     private void Awake()
     {
         _playerMovement = GetComponent<PlayerMovement>();
         _hotbarController = GetComponent<HotbarController>();
-        _uiManager = FindFirstObjectByType<InventoryUIManager>();
+        _uiManager = FindAnyObjectByType<InventoryUIManager>();
+        _heldItemController = GetComponent<HeldItemController>();
     }
 
     // --- Mouvement & Sous-marin ---
@@ -61,10 +63,21 @@ public class PlayerInputHandler : MonoBehaviour
 
     public void OnLeftClick(InputAction.CallbackContext context)
     {
+        if (_playerMovement.GetIsPiloting())
+        {
+            if (context.performed)
+                _playerMovement.SetHoldingNavigate(true);
+            else if (context.canceled)
+                _playerMovement.SetHoldingNavigate(false);
+            return;
+        }
+
+        if (_heldItemController == null) return;
+
         if (context.performed)
-            _playerMovement.SetHoldingNavigate(true);
+            _heldItemController.StartUseHeldItem(_playerMovement);
         else if (context.canceled)
-            _playerMovement.SetHoldingNavigate(false);
+            _heldItemController.StopUseHeldItem(_playerMovement);
     }
 
     public void OnRightClick(InputAction.CallbackContext context)

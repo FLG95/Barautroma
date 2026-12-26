@@ -5,7 +5,6 @@ public class HullBreach : MonoBehaviour
     public SubmarineWaterGrid waterGrid;
     
     private SubmarineRoom targetRoom;
-    private bool isClosed = false;
     private float initialEmissionRate;
     private float initialStartSpeed;
     private float initialVolume;

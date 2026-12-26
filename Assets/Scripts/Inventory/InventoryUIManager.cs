@@ -21,6 +21,8 @@ public class InventoryUIManager : MonoBehaviour
 
     private List<VisualElement> hotbarSlots = new List<VisualElement>();
     private List<VisualElement> chestSlots = new List<VisualElement>();
+    
+    private int _lastUIVersion = -1;
 
     // ... OnEnable, OnDisable, OnUIReloaded, CreateSlotElement, OnSlotClicked, BuildHotbar restent identiques ...
 
@@ -93,8 +95,11 @@ public class InventoryUIManager : MonoBehaviour
             currentChest.OnInventoryChanged -= RefreshChest;
     }
 
-    private void OnUIReloaded(PanelRenderer renderer, VisualElement root)
+    private void OnUIReloaded(PanelRenderer renderer, VisualElement root, int version)
     {
+        if (version == _lastUIVersion) return;
+        _lastUIVersion = version;
+
         hotbarContainer = root.Q<VisualElement>("hotbar");
         chestPanel = root.Q<VisualElement>("chest-panel");
         chestGrid = root.Q<VisualElement>("chest-grid");

@@ -1871761,10 +1871761,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
-    - target: {fileID: 361935846296163939, guid: 05e9eb1fd7c29554482ba7f33e2a9653, type: 3}
-      propertyPath: cameraPosition
+    - target: {fileID: 1402248154535935637, guid: 05e9eb1fd7c29554482ba7f33e2a9653, type: 3}
+      propertyPath: mainCamera
       value: 
-      objectReference: {fileID: 1869719822}
+      objectReference: {fileID: 1869719825}
     - target: {fileID: 1709182420290558450, guid: 05e9eb1fd7c29554482ba7f33e2a9653, type: 3}
       propertyPath: mainCamera
       value: 
@@ -1871830,7 +1871830,8 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
-    m_RemovedGameObjects: []
+    m_RemovedGameObjects:
+    - {fileID: 6201763282106704678, guid: 05e9eb1fd7c29554482ba7f33e2a9653, type: 3}
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 05e9eb1fd7c29554482ba7f33e2a9653, type: 3}

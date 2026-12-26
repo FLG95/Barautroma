@@ -86,7 +86,7 @@ public class PlayerMovement : MonoBehaviour
 
         _cameraController = GetComponent<CameraController>();
         _underwaterEnvironmentController = GetComponent<UnderwaterEnvironmentController>();
-        _inventoryUIManager = FindFirstObjectByType<InventoryUIManager>();
+        _inventoryUIManager = FindAnyObjectByType<InventoryUIManager>();
     }
 
     private void Update()
@@ -602,7 +602,6 @@ public class PlayerMovement : MonoBehaviour
                 if (interactable != null)
                 {
                     interactable.Interact(this);
-                    return;
                 }
             }
         }
@@ -766,6 +765,11 @@ public class PlayerMovement : MonoBehaviour
     public bool GetIsInventoryOpen()
     {
         return _isInventoryOpen;
+    }
+
+    public Camera GetMainCamera()
+    {
+        return mainCamera;
     }
     
 }

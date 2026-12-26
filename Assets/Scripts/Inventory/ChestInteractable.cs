@@ -9,7 +9,8 @@ public class ChestInteractable : MonoBehaviour, IInteractable
     private void Awake()
     {
         _chestInventory = GetComponent<InventoryContainer>();
-        _uiManager = FindFirstObjectByType<InventoryUIManager>();
+        _uiManager = FindAnyObjectByType<InventoryUIManager>();
+        
     }
 
     public InventoryContainer GetInventory() => _chestInventory;

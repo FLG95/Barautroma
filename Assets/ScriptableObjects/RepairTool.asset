@@ -16,3 +16,8 @@ MonoBehaviour:
   icon: {fileID: 279807981046258122, guid: 1440c53737a2caa4aaa881fc044cedbc, type: 3}
   maxStack: 1
   description: Repair
+  handPrefab: {fileID: 6395162415192870395, guid: 83b560323b684704b811f7bdd7abdb02, type: 3}
+  handPositionOffset: {x: 0, y: 0, z: 0}
+  handRotationOffset: {x: 0, y: 0, z: 0}
+  consumeOnUse: 0
+  aimAtCenterScreen: 1
