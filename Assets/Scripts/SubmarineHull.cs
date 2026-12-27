@@ -7,7 +7,8 @@ public class SubmarineHull : MonoBehaviour
 
     [Header("Intégrité de la coque")]
     [Range(0f, 1f)] public float integrity = 1f; // 1 = intacte, 0 = détruite
-    [Range(0f, 1f)] public float leakThreshold = 0.85f; // En dessous de 85%, l'eau commence à s'infiltrer
+    [Range(0f, 1f)] public float leakThreshold = 0.75f; // En dessous de 85%, l'eau commence à s'infiltrer
+    public float minImpactSpeed = 15f;
     public float maxLeakRate = 6f; // m³/s quand integrity == 0
 
     [Header("Visuel d'intégrité")]
@@ -25,12 +26,10 @@ public class SubmarineHull : MonoBehaviour
 
     public bool IsLeaking => isExterior && integrity < leakThreshold;
     public float BreachRatio => integrity < leakThreshold ? Mathf.InverseLerp(leakThreshold, 0f, integrity) : 0f;
-
     
     private MaterialPropertyBlock _mpb;
     private float _baseEmissionRate;
     private float _baseStartSpeed;
-
     
     private void Awake()
     {
@@ -135,7 +134,6 @@ public class SubmarineHull : MonoBehaviour
     
     public void HandleImpact(float impactSpeed, Vector3 contactPoint, Vector3 contactNormal)
     {
-        float minImpactSpeed = 2f;
         if (impactSpeed < minImpactSpeed) return;
 
         float damage = Mathf.Clamp01((impactSpeed - minImpactSpeed) / 15f);

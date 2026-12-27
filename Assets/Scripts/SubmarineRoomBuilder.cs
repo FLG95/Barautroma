@@ -28,8 +28,6 @@ public class SubmarineRoomBuilder : MonoBehaviour
     public Material floorMaterial;
     public Material ceilingMaterial;
 
-    [Header("Brèches")]
-    public GameObject breachPrefab;
 
     [Header("Debug / Éditeur")]
     public bool showGizmos = true;

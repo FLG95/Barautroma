@@ -25,7 +25,7 @@ public class ChestInteractable : MonoBehaviour, IInteractable
             _uiManager.OpenChest(_chestInventory);
     }
 
-    public string GetInteractPrompt()
+    public string GetInteractText()
     {
         return "Ouvrir le coffre";
     }

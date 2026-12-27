@@ -34,6 +34,8 @@ public class PlayerMovement : MonoBehaviour
     private bool _isSwimmingDown;
     private bool _isInteracting;
     private bool _isInventoryOpen;
+    
+    private readonly System.Collections.Generic.List<SubmarineRoom> _activeRooms = new();
 
     private MovementState movementState;
 
@@ -91,10 +93,7 @@ public class PlayerMovement : MonoBehaviour
 
     private void Update()
     {
-        if (mainCamera != null)
-        {
-            Debug.DrawRay(mainCamera.transform.position, mainCamera.transform.forward * interactDistance, Color.cyan);
-        }
+        UpdateInteractionPrompt();
         
         if (boardedSubmarine == null)
         {
@@ -644,6 +643,14 @@ public class PlayerMovement : MonoBehaviour
         _isPiloting = !_isPiloting;
         activeSubmarine = _isPiloting ? submarine : null;
         _isHoldingNavigate = false;
+        
+        // Cache la croix pendant le pilotage, la réaffiche quand on quitte le siège
+        if (_inventoryUIManager != null)
+        {
+            _inventoryUIManager.SetCrosshairVisible(!_isPiloting); 
+            _inventoryUIManager.SetHotbarVisible(!_isPiloting);
+        }
+        
         Cursor.lockState = _isPiloting ? CursorLockMode.None : CursorLockMode.Locked;
         Cursor.visible = _isPiloting;
 
@@ -733,11 +740,26 @@ public class PlayerMovement : MonoBehaviour
 
     public void SetSubmarineRoom(SubmarineRoom subRoom)
     {
+        if (subRoom == null) return;
+
+        if (!_activeRooms.Contains(subRoom))
+            _activeRooms.Add(subRoom);
+
         _currentRoom = subRoom;
     }
 
     public void ClearCurrentRoom(SubmarineRoom room)
     {
+        _activeRooms.Remove(room);
+
+        if (_activeRooms.Count > 0)
+        {
+            // On est toujours dans une autre salle du sous-marin !
+            _currentRoom = _activeRooms[_activeRooms.Count - 1];
+            return;
+        }
+
+        // On n'est vraiment plus dans AUCUNE salle -> on sort du sous-marin
         if (_currentRoom == room)
         {
             _currentRoom = null;
@@ -771,6 +793,30 @@ public class PlayerMovement : MonoBehaviour
     public Camera GetMainCamera()
     {
         return mainCamera;
+    }
+    
+    private void UpdateInteractionPrompt()
+    {
+
+        // Cache le texte si on pilote ou si un coffre est ouvert
+        if (_isPiloting || _isInventoryOpen || mainCamera == null)
+        {
+            _inventoryUIManager.SetInteractionPrompt(null);
+            return;
+        }
+
+        Ray ray = new Ray(mainCamera.transform.position, mainCamera.transform.forward);
+        if (Physics.Raycast(ray, out RaycastHit hit, interactDistance, interactLayerMask, QueryTriggerInteraction.Ignore))
+        {
+            IInteractable interactable = hit.collider.GetComponentInParent<IInteractable>();
+            if (interactable != null)
+            {
+                _inventoryUIManager.SetInteractionPrompt(interactable.GetInteractText());
+                return;
+            }
+        }
+
+        _inventoryUIManager.SetInteractionPrompt(null);
     }
     
 }

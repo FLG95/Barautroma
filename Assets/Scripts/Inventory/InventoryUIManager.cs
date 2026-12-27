@@ -18,6 +18,10 @@ public class InventoryUIManager : MonoBehaviour
     private VisualElement hotbarContainer;
     private VisualElement chestPanel;
     private VisualElement chestGrid;
+    private VisualElement _crosshair;
+    private VisualElement _hotbar;
+    
+    private Label _interactionPrompt;
 
     private List<VisualElement> hotbarSlots = new List<VisualElement>();
     private List<VisualElement> chestSlots = new List<VisualElement>();
@@ -49,6 +53,8 @@ public class InventoryUIManager : MonoBehaviour
 
         // Afficher la souris et bloquer joueur + caméra
         SetGameplayActive(false);
+        
+        if (_crosshair != null) _crosshair.style.display = DisplayStyle.None; // ou DisplayStyle.Flex pour la réafficher
     }
 
     public void CloseChest()
@@ -62,6 +68,8 @@ public class InventoryUIManager : MonoBehaviour
 
         // Cacher la souris et réactiver joueur + caméra
         SetGameplayActive(true);
+        if (_crosshair != null) _crosshair.style.display = DisplayStyle.Flex;
+
     }
     
     private void SetGameplayActive(bool active)
@@ -103,7 +111,10 @@ public class InventoryUIManager : MonoBehaviour
         hotbarContainer = root.Q<VisualElement>("hotbar");
         chestPanel = root.Q<VisualElement>("chest-panel");
         chestGrid = root.Q<VisualElement>("chest-grid");
-
+        _crosshair = root.Q<VisualElement>("crosshair");
+        _interactionPrompt = root.Q<Label>("interaction-prompt");
+        _hotbar = root.Q<VisualElement>("hotbar");
+        
         BuildHotbar();
         CloseChest();
     }
@@ -200,5 +211,32 @@ public class InventoryUIManager : MonoBehaviour
             icon.style.backgroundImage = new StyleBackground(slot.item.icon);
             amount.text = slot.amount > 1 ? slot.amount.ToString() : "";
         }
+    }
+    
+    public void SetCrosshairVisible(bool isVisible)
+    {
+        if (_crosshair != null)
+            _crosshair.style.display = isVisible ? DisplayStyle.Flex : DisplayStyle.None;
+    }
+    
+    public void SetInteractionPrompt(string text)
+    {
+        if (_interactionPrompt == null) return;
+
+        if (string.IsNullOrEmpty(text))
+        {
+            _interactionPrompt.style.display = DisplayStyle.None;
+        }
+        else
+        {
+            _interactionPrompt.text = text;
+            _interactionPrompt.style.display = DisplayStyle.Flex;
+        }
+    }
+    
+    public void SetHotbarVisible(bool isVisible)
+    {
+        if (_hotbar != null)
+            _hotbar.style.display = isVisible ? DisplayStyle.Flex : DisplayStyle.None;
     }
 }

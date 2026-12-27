@@ -384,6 +384,10 @@ public class SubmarineNavigation : MonoBehaviour
         }
         else if (contact.thisCollider.TryGetComponent<SubmarineHull>(out var hull))
         {
+            CarriableCrate crate = collision.gameObject.GetComponentInParent<CarriableCrate>();
+            if (crate != null)
+                return; // Pas de dégâts quand la caisse est portée
+            
             hull.HandleImpact(collision.relativeVelocity.magnitude, contact.point, contact.normal);
         }
     }

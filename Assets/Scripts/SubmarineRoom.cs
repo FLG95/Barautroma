@@ -4,7 +4,7 @@ using UnityEngine;
 public class SubmarineRoom : MonoBehaviour
 {
     [Header("Simulation d'eau (Volumétrique)")]
-    public SubmarineRoomWater roomWater;
+    private SubmarineRoomWater roomWater;
 
     [Header("État (lecture seule, synchronisé depuis SubmarineRoomWater)")]
     [Range(0f, 1f)] public float floodLevel = 0f;
@@ -13,8 +13,6 @@ public class SubmarineRoom : MonoBehaviour
     public bool pumpActive = true;
     public float pumpPower = 2f; // Volume d'eau vidé par seconde (m³/s)
 
-    [Header("Brèches actives")]
-    public List<HullBreach> activeBreaches = new List<HullBreach>();
 
     [Header("Mode manuel (optionnel / debug)")]
     private bool isFlooding = false;
@@ -109,19 +107,7 @@ public class SubmarineRoom : MonoBehaviour
             if (underwater != null) underwater.ClearCurrentRoom(this);
         }
     }
-
-    public void AddBreach(HullBreach breach)
-    {
-        if (breach != null && !activeBreaches.Contains(breach))
-            activeBreaches.Add(breach);
-    }
-
-    public void RemoveBreach(HullBreach breach)
-    {
-        if (breach != null)
-            activeBreaches.Remove(breach);
-    }
-
+    
     public void AddWater(float amount)
     {
         if (roomWater != null)

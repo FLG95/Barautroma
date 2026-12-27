@@ -19,7 +19,7 @@ public class Ladder : MonoBehaviour, IInteractable
             player.ClimbLadder(destinationB);
     }
 
-    public string GetInteractPrompt()
+    public string GetInteractText()
     {
         return "Use ladder";
         

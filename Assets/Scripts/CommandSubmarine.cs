@@ -15,7 +15,7 @@ public class CommandSubmarine : MonoBehaviour, IInteractable
         player.TogglePiloting(_submarine);
     }
 
-    public string GetInteractPrompt()
+    public string GetInteractText()
     {
         return "Piloter le Sous marin";
     }

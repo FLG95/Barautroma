@@ -11,4 +11,9 @@
         <ui:VisualElement name="hotbar" class="hotbar" />
         
     </ui:VisualElement>
+    <ui:VisualElement name="crosshair" picking-mode="Ignore">
+        <ui:VisualElement class="crosshair-line-h" picking-mode="Ignore" />
+        <ui:VisualElement class="crosshair-line-v" picking-mode="Ignore" />
+    </ui:VisualElement>
+    <ui:Label name="interaction-prompt" text="" picking-mode="Ignore" />
 </ui:UXML>

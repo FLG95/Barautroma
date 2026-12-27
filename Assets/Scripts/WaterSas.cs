@@ -104,7 +104,7 @@ public class WaterSas : MonoBehaviour, IInteractable
         
     }
 
-    public string GetInteractPrompt()
+    public string GetInteractText()
     {
         return _isOpen ? "Fermer la porte" : "Ouvrir la porte";
         

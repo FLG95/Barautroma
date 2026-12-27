@@ -392,7 +392,6 @@ public class SubmarineBuilderManager : MonoBehaviour
             isFloorOrCeiling = isFloorOrCeiling,
             isRoof = isRoof,
             material = mat,
-            breachPrefab = room.breachPrefab
         });
     }
 
