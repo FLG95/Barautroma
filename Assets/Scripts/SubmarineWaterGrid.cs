@@ -8,8 +8,8 @@ public class SubmarineWaterGrid : MonoBehaviour
     public Vector3 originLocal; // Coin min (X, Y sol, Z) en local du manager
 
     [Header("Physique")] public float gravity = 9.81f;
-    public float damping = 0.992f; // Amortissement des vagues (0.98 = très visqueux, 0.998 = très vif)
-    public float pipeFactor = 4f; // Vitesse de propagation
+    public float damping = 0.98f; // Amortissement des vagues (0.98 = très visqueux, 0.998 = très vif)
+    public float pipeFactor = 6f; // Vitesse de propagation
 
     [Header("Auto-Dimensionnement")] public bool autoFitToStructure = true;
     public float boundsPadding = 0.25f; // Petite marge autour de la coque
@@ -21,8 +21,8 @@ public class SubmarineWaterGrid : MonoBehaviour
     public float floorMaxY = 2.8f; // Haut de cet étage (plafond)
 
     [Header("Océan (extérieur)")] 
-    public float oceanWaterHeight = 10f; // Hauteur de pression de l'océan
-    public float oceanFlowMultiplier = 5f; // Multiplicateur de flux quand une porte s'ouvre sur l'océan
+    public float oceanWaterHeight = 20f; // Hauteur de pression de l'océan
+    public float oceanFlowMultiplier = 10f; // Multiplicateur de flux quand une porte s'ouvre sur l'océan
 
     [Header("Étage (filtre vertical en local)")]
     public float ceilingMargin = 0f; // 0f = colle pile au plafond (floorMaxY - floorMinY)
@@ -1046,5 +1046,31 @@ public class SubmarineWaterGrid : MonoBehaviour
                     waterHeight[i] = Mathf.Clamp(waterHeight[i] + delta, 0f, maxH);
             }
         }
+    }
+    
+    
+    // Ouvre ou referme une brèche dans la grille d'eau en prenant en compte sa position exacte
+    // et son orientation dans le repère du sous-marin.
+    public void SetBreachState(Vector3 breachWorldPos, Vector3 breachLocalSize, Transform breachTransform, bool isOpen)
+    {
+        Vector3 localCenter = transform.InverseTransformPoint(breachWorldPos);
+
+        // Projette les axes du segment de coque dans le repère de la grille
+        Vector3 localRight = transform.InverseTransformDirection(breachTransform.right);
+        Vector3 localUp = transform.InverseTransformDirection(breachTransform.up);
+        Vector3 localForward = transform.InverseTransformDirection(breachTransform.forward);
+
+        Vector3 size = new Vector3(
+            Mathf.Abs(localRight.x) * breachLocalSize.x + Mathf.Abs(localUp.x) * breachLocalSize.y + Mathf.Abs(localForward.x) * breachLocalSize.z,
+            Mathf.Abs(localRight.y) * breachLocalSize.x + Mathf.Abs(localUp.y) * breachLocalSize.y + Mathf.Abs(localForward.y) * breachLocalSize.z,
+            Mathf.Abs(localRight.z) * breachLocalSize.x + Mathf.Abs(localUp.z) * breachLocalSize.y + Mathf.Abs(localForward.z) * breachLocalSize.z
+        );
+
+        // Petite marge horizontale pour garantir que la cellule rouge du mur est bien libérée
+        size.x += 0.05f;
+        size.z += 0.05f;
+
+        Bounds breachBounds = new Bounds(localCenter, size);
+        SetBoxSolid(breachBounds, !isOpen);
     }
 }

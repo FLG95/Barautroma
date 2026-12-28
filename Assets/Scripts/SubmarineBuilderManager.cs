@@ -351,8 +351,6 @@ public class SubmarineBuilderManager : MonoBehaviour
 
             jetGO.transform.localPosition = localPosOnInnerFace;
             jetGO.transform.localRotation = Quaternion.LookRotation(localNormal);
-
-            hull.waterJetEffect = jetGO.GetComponentInChildren<ParticleSystem>();
         }
         
         if (refFace.room.generateVisuals)
@@ -849,28 +847,10 @@ public class SubmarineBuilderManager : MonoBehaviour
         }
     }
     
-    public void ToggleParticleGizmos()
-    {
-        hideParticleGizmos = !hideParticleGizmos;
-        ApplyParticleGizmosVisibility();
-    }
-
-    public void ApplyParticleGizmosVisibility()
-    {
-        Transform mergedRoot = transform.Find("Merged_Structure");
-        if (mergedRoot == null) return;
-
-        var particles = mergedRoot.GetComponentsInChildren<ParticleSystem>(true);
-        foreach (var ps in particles)
-        {
-            ps.gameObject.SetActive(!hideParticleGizmos);
-        }
-    }
     
     private void OnValidate()
     {
         ApplyRightWallsVisibility();
-        if (!Application.isPlaying)
-            ApplyParticleGizmosVisibility();    
+  
     }
 }

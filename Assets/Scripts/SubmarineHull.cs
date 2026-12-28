@@ -10,7 +10,7 @@ public class SubmarineHull : MonoBehaviour
     [Range(0f, 1f)] public float leakThreshold = 0.75f; // En dessous de 85%, l'eau commence à s'infiltrer
     [Range(0f, 1f)] public float passableThreshold = 0.30f; // En dessous de 30%, on peut passer à travers
     public float minImpactSpeed = 15f;
-    public float maxLeakRate = 6f; // m³/s quand integrity == 0
+    public float maxLeakRate = 50f; // m³/s quand integrity == 0
 
     [Header("Visuel d'intégrité")]
     public MeshRenderer hullRenderer;
@@ -20,8 +20,6 @@ public class SubmarineHull : MonoBehaviour
     public Material fogMaterial;
     public Material originalMaterial;
 
-    [Header("Effets de fuite (optionnel, enfant du mur)")]
-    public ParticleSystem waterJetEffect;
     
     [Header("Type de cloison")]
     public bool isExterior = true; // false = cloison interne (ne fuit pas depuis l'océan)
@@ -37,6 +35,8 @@ public class SubmarineHull : MonoBehaviour
     public bool IsPassable => integrity < passableThreshold;
     
     private BoxCollider _col;
+    private bool _wasPassable = false;
+    private SubmarineWaterGrid[] _waterGrids;
     
     private void Awake()
     {
@@ -44,19 +44,15 @@ public class SubmarineHull : MonoBehaviour
             hullRenderer = GetComponentInChildren<MeshRenderer>();
 
         _mpb = new MaterialPropertyBlock();
-
-        if (waterJetEffect != null)
-        {
-            _baseEmissionRate = waterJetEffect.emission.rateOverTime.constant;
-            _baseStartSpeed = waterJetEffect.main.startSpeed.constant;
-            waterJetEffect.Stop();
-        }
-
+        
         // S'enregistre auprès de la salle une seule fois
         if (room != null)
             room.RegisterHull(this);
         
         _col = GetComponent<BoxCollider>();
+        _waterGrids = GetComponentsInParent<SubmarineWaterGrid>(true);
+        if (_waterGrids.Length == 0 && transform.root != null)
+            _waterGrids = transform.root.GetComponentsInChildren<SubmarineWaterGrid>(true);
 
         if (hullRenderer != null)
         {
@@ -115,26 +111,6 @@ public class SubmarineHull : MonoBehaviour
             hullRenderer.SetPropertyBlock(_mpb);
         }
 
-        // 2. Jet d'eau (particules)
-        if (waterJetEffect != null)
-        {
-            if (IsLeaking)
-            {
-                var emission = waterJetEffect.emission;
-                emission.rateOverTime = _baseEmissionRate * BreachRatio;
-
-                var main = waterJetEffect.main;
-                main.startSpeed = _baseStartSpeed * Mathf.Lerp(0.3f, 1f, BreachRatio);
-
-                if (!waterJetEffect.isPlaying)
-                    waterJetEffect.Play();
-            }
-            else if (waterJetEffect.isPlaying)
-            {
-                waterJetEffect.Stop();
-            }
-        }
-
         // 4. Si c'est une cloison interne avec un WaterGap, son ouverture suit la gravité de la fissure
         if (!isExterior && internalGap != null)
         {
@@ -146,11 +122,28 @@ public class SubmarineHull : MonoBehaviour
         {
             _col.isTrigger = IsPassable;
         }
+        
+        bool isPassableNow = IsPassable;
+        if (_col != null)
+        {
+            _col.isTrigger = isPassableNow;
+        }
+
+        // Dès que le mur passe sous 30% (ou repasse au-dessus après réparation),
+        // on met à jour la grille d'eau exactement comme une porte qui s'ouvre/se ferme
+        if (isPassableNow != _wasPassable)
+        {
+            _wasPassable = isPassableNow;
+            UpdateWaterGridOpening(isPassableNow);
+        }
 
         // 6. Visuel : applique le matériau Fog quand c'est une brèche, sinon remet le matériau d'origine
         if (hullRenderer != null)
         {
             Material targetMat = (IsPassable && fogMaterial != null) ? fogMaterial : originalMaterial;
+            
+            // Cache le mur intérieur s'il est traversable (< 30%), laisse le fog visible sur l'extérieur
+            hullRenderer.enabled = !(IsPassable && !isExterior);            
             if (targetMat != null && hullRenderer.sharedMaterial != targetMat)
             {
                 hullRenderer.sharedMaterial = targetMat;
@@ -182,4 +175,19 @@ public class SubmarineHull : MonoBehaviour
         float damage = Mathf.Clamp01((impactSpeed - minImpactSpeed) / 15f);
         ApplyDamage(damage);
     }
+    
+    private void UpdateWaterGridOpening(bool isOpen)
+    {
+        if (_col == null || _waterGrids == null) return;
+
+        // Position exacte du centre de la brèche dans le monde
+        Vector3 breachWorldPos = transform.TransformPoint(_col.center);
+
+        foreach (var grid in _waterGrids)
+        {
+            if (grid == null || !grid.ContainsWorldPos(breachWorldPos)) continue;
+            grid.SetBreachState(breachWorldPos, _col.size, transform, isOpen);
+        }
+    }
+    
 }
