@@ -8,6 +8,7 @@ public class SubmarineHull : MonoBehaviour
     [Header("Intégrité de la coque")]
     [Range(0f, 1f)] public float integrity = 1f; // 1 = intacte, 0 = détruite
     [Range(0f, 1f)] public float leakThreshold = 0.75f; // En dessous de 85%, l'eau commence à s'infiltrer
+    [Range(0f, 1f)] public float passableThreshold = 0.30f; // En dessous de 30%, on peut passer à travers
     public float minImpactSpeed = 15f;
     public float maxLeakRate = 6f; // m³/s quand integrity == 0
 
@@ -16,6 +17,8 @@ public class SubmarineHull : MonoBehaviour
     public Color intactColor = Color.gray7;
     public Color damagedColor = new Color(0.55f, 0.35f, 0.25f); // Teinte rouillée / brûlée
     public Color breachedColor = new Color(0.2f, 0.1f, 0.1f);  // Presque noir / percé
+    public Material fogMaterial;
+    public Material originalMaterial;
 
     [Header("Effets de fuite (optionnel, enfant du mur)")]
     public ParticleSystem waterJetEffect;
@@ -31,6 +34,10 @@ public class SubmarineHull : MonoBehaviour
     private float _baseEmissionRate;
     private float _baseStartSpeed;
     
+    public bool IsPassable => integrity < passableThreshold;
+    
+    private BoxCollider _col;
+    
     private void Awake()
     {
         if (hullRenderer == null)
@@ -45,11 +52,16 @@ public class SubmarineHull : MonoBehaviour
             waterJetEffect.Stop();
         }
 
-
-
         // S'enregistre auprès de la salle une seule fois
         if (room != null)
             room.RegisterHull(this);
+        
+        _col = GetComponent<BoxCollider>();
+
+        if (hullRenderer != null)
+        {
+            originalMaterial = hullRenderer.sharedMaterial;
+        }
 
         UpdateVisuals();
     }
@@ -60,9 +72,7 @@ public class SubmarineHull : MonoBehaviour
             room.UnregisterHull(this);
     }
 
-    /// <summary>
-    /// Réduit l'intégrité de la coque (ex: choc, tir, pression).
-    /// </summary>
+    // Réduit l'intégrité de la coque (ex: choc, tir, pression).
     public void ApplyDamage(float damageNormalized)
     {
         if (damageNormalized <= 0f) return;
@@ -74,7 +84,7 @@ public class SubmarineHull : MonoBehaviour
     public void Repair(float repairSpeedNormalized)
     {
         if (integrity >= 1f) return;
-        integrity = Mathf.Clamp01(integrity + repairSpeedNormalized * Time.deltaTime);
+        integrity = Mathf.Clamp01(integrity + repairSpeedNormalized);
         UpdateVisuals();
     }
 
@@ -101,7 +111,7 @@ public class SubmarineHull : MonoBehaviour
 
             hullRenderer.GetPropertyBlock(_mpb);
             _mpb.SetColor("_BaseColor", targetColor); // URP Lit
-            _mpb.SetColor("_Color", targetColor);     // Fallback Standard shader
+            _mpb.SetColor("_Color", targetColor); // Fallback Standard shader
             hullRenderer.SetPropertyBlock(_mpb);
         }
 
@@ -124,14 +134,47 @@ public class SubmarineHull : MonoBehaviour
                 waterJetEffect.Stop();
             }
         }
-        
+
         // 4. Si c'est une cloison interne avec un WaterGap, son ouverture suit la gravité de la fissure
         if (!isExterior && internalGap != null)
         {
             internalGap.openRatio = BreachRatio;
         }
+
+        // 5. Passage physique : sous 30%, le mur devient traversable (mais reste réparable)
+        if (_col != null)
+        {
+            _col.isTrigger = IsPassable;
+        }
+
+        // 6. Visuel : applique le matériau Fog quand c'est une brèche, sinon remet le matériau d'origine
+        if (hullRenderer != null)
+        {
+            Material targetMat = (IsPassable && fogMaterial != null) ? fogMaterial : originalMaterial;
+            if (targetMat != null && hullRenderer.sharedMaterial != targetMat)
+            {
+                hullRenderer.sharedMaterial = targetMat;
+            }
+
+            // Ne colore via MaterialPropertyBlock que si on affiche le mur d'origine (pas le fog)
+            if (!IsPassable)
+            {
+                Color targetColor = integrity > 0.5f
+                    ? Color.Lerp(damagedColor, intactColor, (integrity - 0.5f) * 2f)
+                    : Color.Lerp(breachedColor, damagedColor, integrity * 2f);
+
+                hullRenderer.GetPropertyBlock(_mpb);
+                _mpb.SetColor("_BaseColor", targetColor);
+                _mpb.SetColor("_Color", targetColor);
+                hullRenderer.SetPropertyBlock(_mpb);
+            }
+            else
+            {
+                hullRenderer.SetPropertyBlock(null); // Réinitialise le MPB pour ne pas teinter le shader de fog
+            }
+        }
     }
-    
+
     public void HandleImpact(float impactSpeed, Vector3 contactPoint, Vector3 contactNormal)
     {
         if (impactSpeed < minImpactSpeed) return;

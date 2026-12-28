@@ -13,9 +13,9 @@ public class SubmarineBuilderManager : MonoBehaviour
 
     [Header("Matériaux (optionnel, repris sinon depuis les salles)")]
     public Material sharedWallMaterial;
-
     public Material sharedFloorMaterial;
-
+    public Material breachFogMaterial;
+    
     [Header("Simulation d'eau")] public SubmarineWaterGrid waterGrid;
 
     [Header("Simulation d'eau (Auto-génération par étage)")]
@@ -284,6 +284,7 @@ public class SubmarineBuilderManager : MonoBehaviour
         hull.isExterior = !isShared;
         hull.room = refFace.room.GetComponent<SubmarineRoom>();
         hull.hullRenderer = null;
+        hull.fogMaterial = breachFogMaterial;
 
         if (isShared)
         {

@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-public class RepairToolBehavior : MonoBehaviour, IUsable
+public class DamageToolBehavior : MonoBehaviour, IUsable
 {
     [Header("Réparation")] [SerializeField]
     private float repairPerSecond = 20f;
@@ -72,7 +72,7 @@ public class RepairToolBehavior : MonoBehaviour, IUsable
         SubmarineHull targetHull = null;
 
         if (Physics.Raycast(camRay, out RaycastHit camHit, interactDistance, obstacleLayerMask,
-                QueryTriggerInteraction.Ignore))
+                QueryTriggerInteraction.Collide))
         {
             targetPoint = camHit.point;
 
@@ -92,7 +92,7 @@ public class RepairToolBehavior : MonoBehaviour, IUsable
         {
             Ray muzzleRay = new Ray(muzzleLocation.position, muzzleDir.normalized);
             if (Physics.Raycast(muzzleRay, out RaycastHit muzzleHit, maxBeamDist, obstacleLayerMask,
-                    QueryTriggerInteraction.Ignore))
+                    QueryTriggerInteraction.Collide))
             {
                 finalBeamLength = muzzleHit.distance;
 
