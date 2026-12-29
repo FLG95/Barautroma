@@ -1,6 +1,6 @@
 using UnityEngine;
 
-[RequireComponent(typeof(Rigidbody))]
+[RequireComponent(typeof(Rigidbody), typeof(SubmarinePassenger))]
 public class PlayerMovement : MonoBehaviour
 {
     [Header("Player Movement")]
@@ -36,23 +36,13 @@ public class PlayerMovement : MonoBehaviour
     private bool _isInventoryOpen;
     
     private readonly System.Collections.Generic.List<SubmarineRoom> _activeRooms = new();
-
-    private MovementState movementState;
-
-    private enum MovementState
-    {
-        walking,
-        sprinting,
-        air,
-    }
-
+    
     private bool _isSprinting;
     private bool _isSwimming;
     private Vector3 movedirection;
 
     [Header("Submarine Piloting")]
     [SerializeField] private SubmarineNavigation activeSubmarine;
-    [SerializeField] private SubmarineNavigation boardedSubmarine;
     [SerializeField] private float maxRayDistance = 5f;
 
     [Header("Interaction Raycast")]
@@ -65,21 +55,19 @@ public class PlayerMovement : MonoBehaviour
     [SerializeField] private bool _isHoldingNavigate = false;
     [SerializeField] private Camera mainCamera;
     [SerializeField] private Transform cameraHeadPos;
-
-    private Vector3 _localSubPos;
-    private bool _hasLocalSubPos;
+    
     private float _lastVisualSubYaw;
     private bool _hasLastVisualSubYaw;
 
     private CameraController _cameraController;
-    private Vector3 _localVelocity;
     private float _pilotingLocalPitch;
     private float _pilotingLocalYaw;
 
     private SubmarineRoom _currentRoom;
     private UnderwaterEnvironmentController _underwaterEnvironmentController;
     private InventoryUIManager _inventoryUIManager;
-
+    private SubmarinePassenger _passenger;
+    
     void Start()
     {
         _rb = GetComponent<Rigidbody>();
@@ -89,20 +77,14 @@ public class PlayerMovement : MonoBehaviour
         _cameraController = GetComponent<CameraController>();
         _underwaterEnvironmentController = GetComponent<UnderwaterEnvironmentController>();
         _inventoryUIManager = FindAnyObjectByType<InventoryUIManager>();
+        _passenger = GetComponent<SubmarinePassenger>();
     }
 
     private void Update()
     {
         UpdateInteractionPrompt();
         
-        if (boardedSubmarine == null)
-        {
-            _underwaterEnvironmentController.SetIsInsideSubmarine(false);
-        }
-        else
-        {
-            _underwaterEnvironmentController.SetIsInsideSubmarine(true);
-        }
+        _underwaterEnvironmentController.SetIsInsideSubmarine(_passenger.IsBoarded);
 
         if (_isPiloting && _isHoldingNavigate && activeSubmarine != null && mainCamera != null)
         {
@@ -119,9 +101,9 @@ public class PlayerMovement : MonoBehaviour
                 _pilotingLocalYaw
             );
         }
-        else if (boardedSubmarine != null)
+        else if (_passenger.IsBoarded)
         {
-            float visualSubYaw = boardedSubmarine.GetSubTransform().eulerAngles.y;
+            float visualSubYaw = _passenger.BoardedSubmarine.GetSubTransform().eulerAngles.y;
             if (!_hasLastVisualSubYaw)
             {
                 _lastVisualSubYaw = visualSubYaw;
@@ -140,7 +122,7 @@ public class PlayerMovement : MonoBehaviour
 
     private void FixedUpdate()
     {
-        float groundMargin = (!_isExitingSlope && _localVelocity.y <= 0f) ? 0.15f : 0.03f;
+        float groundMargin = (!_isExitingSlope && _passenger.LocalVelocity.y <= 0f) ? 0.15f : 0.03f;
         float castDistance = (playerHeight * 0.5f) - 0.35f + groundMargin;
         if (!_isSwimming)
         {
@@ -150,8 +132,7 @@ public class PlayerMovement : MonoBehaviour
 
         if (_isPiloting)
         {
-            _localVelocity = Vector3.zero;
-            _hasLocalSubPos = false;
+            _passenger.ResetLocalTracking();
 
             if (activeSubmarine != null && activeSubmarine.GetPlayerPos() != null)
             {
@@ -180,102 +161,46 @@ public class PlayerMovement : MonoBehaviour
             _isSwimmingDown = false;
         }
 
-        if (boardedSubmarine != null)
+        if (_passenger.IsBoarded)
         {
-            Rigidbody subRb = boardedSubmarine.GetSubRigidbody();
-            Transform subTransform = boardedSubmarine.GetSubTransform();
-            float dt = Time.fixedDeltaTime;
-
-            // 1. Vitesses exactes à la fin du pas physique
-            Vector3 predictedSubVel = boardedSubmarine.GetPredictedLinearVelocity(dt);
-            Vector3 predictedSubAngVel = boardedSubmarine.GetPredictedAngularVelocity(dt);
-
-            // 2. Rotation exacte autour de l'axe instantané (AngleAxis) et du VRAI centre de masse (worldCenterOfMass)
-            Quaternion currentSubRot = subRb.rotation;
-            float angleDeg = predictedSubAngVel.magnitude * Mathf.Rad2Deg * dt;
-            Quaternion deltaRot = angleDeg > 1e-6f
-                ? Quaternion.AngleAxis(angleDeg, predictedSubAngVel.normalized)
-                : Quaternion.identity;
-            Quaternion nextSubRot = deltaRot * currentSubRot;
-
-            Vector3 currentCenterOfMass = subRb.worldCenterOfMass;
-            Vector3 nextCenterOfMass = currentCenterOfMass + predictedSubVel * dt;
-
-            // 3. Position locale réelle actuelle du joueur dans le repère du sous-marin
-            Vector3 actualLocalPos = Quaternion.Inverse(currentSubRot) * (_rb.position - currentCenterOfMass);
-
-            if (!_hasLocalSubPos)
+            // Gravité locale
+            Vector3 vel = _passenger.LocalVelocity;
+            if (!_isSwimming)
             {
-                _localSubPos = actualLocalPos;
-                _hasLocalSubPos = true;
-            }
-            else
-            {
-                Vector3 drift = actualLocalPos - _localSubPos;
-
-                // Resynchronise Y librement si au sol (le sol porte le joueur)
-                if (!_isSwimming && _isGrounded && _localVelocity.y <= 0f && !_isExitingSlope)
-                {
-                    _localSubPos.y = actualLocalPos.y;
-                }
-                // En nage, si un plafond ou un plancher bloque le joueur sur Y, on resynchronise aussi
-                else if (_isSwimming && Mathf.Abs(drift.y) > 0.05f)
-                {
-                    _localSubPos.y = actualLocalPos.y;
-                }
-
-                // Ne resynchronise X et Z que lors d'un VRAI choc/mur (écart horizontal > 5 cm)
-                float horizDriftSqr = drift.x * drift.x + drift.z * drift.z;
-                if (horizDriftSqr > 0.0025f)
-                {
-                    _localSubPos.x = actualLocalPos.x;
-                    _localSubPos.z = actualLocalPos.z;
-                }
+                if (_isGrounded && vel.y <= 0f && !_isExitingSlope)
+                    vel.y = -1.5f;
+                else if (!OnSlope() || _isExitingSlope)
+                    vel.y += Physics.gravity.y * Time.fixedDeltaTime;
+                _passenger.LocalVelocity = vel;
             }
 
-            // 4. Gravité locale
-            if (_isSwimming)
-            {
-                // Pas de gravité en nage
-            }
-            else if (_isGrounded && _localVelocity.y <= 0f && !_isExitingSlope)
-            {
-                _localVelocity.y = -1.5f;
-            }
-            else if (!OnSlope() || _isExitingSlope)
-            {
-                _localVelocity.y += Physics.gravity.y * dt;
-            }
-
-            // 5. Déplacement et freinage local
-            ApplyLocalMovement(subTransform);
+            // Déplacement et freinage local
+            ApplyLocalMovement();
             ApplyLocalDragAndSpeedControl();
 
-            // 6. Position monde exacte à la fin du pas physique
-            _localSubPos += _localVelocity * dt;
-            Vector3 targetWorldPos = nextCenterOfMass + (nextSubRot * _localSubPos);
-            _rb.linearVelocity = (targetWorldPos - _rb.position) / dt;
+            // Application physique par rapport au sous-marin
+            bool allowFreeYResync = !_isSwimming && _isGrounded && _passenger.LocalVelocity.y <= 0f && !_isExitingSlope;
+            _passenger.ApplySubmarinePhysics(allowFreeYResync);
         }
         else
         {
-            _hasLocalSubPos = false;
             MovePlayer();
             SpeedControl();
             MovementStateHandler();
         }
     }
 
-    private void ApplyLocalMovement(Transform subTransform)
+    private void ApplyLocalMovement()
     {
         _rb.linearDamping = 0f;
         _rb.useGravity = false;
-
+        Vector3 vel = _passenger.LocalVelocity;
         if (_isSwimming)
         {
             _moveSpeed = _isSprinting ? swimSprintSpeed : swimSpeed;
 
             Vector3 worldSwimDir = cameraTransform.forward * _moveInput.y + cameraTransform.right * _moveInput.x;
-            Vector3 localSwimDir = subTransform.InverseTransformDirection(worldSwimDir);
+            Vector3 localSwimDir = _passenger.InverseTransformDirection(worldSwimDir);
 
             float verticalDir = 0f;
             if (_isSwimmingUp) verticalDir += 1f;
@@ -283,97 +208,99 @@ public class PlayerMovement : MonoBehaviour
             localSwimDir.y += verticalDir;
 
             if (localSwimDir.sqrMagnitude > 0.001f)
-                _localVelocity += localSwimDir.normalized * (_moveSpeed * 10f * Time.fixedDeltaTime);
-
+                vel += localSwimDir.normalized * (_moveSpeed * 10f * Time.fixedDeltaTime);
+            _passenger.LocalVelocity = vel;
             return;
         }
 
         _moveSpeed = _isSprinting ? runspeed : walkspeed;
 
         Vector3 worldMoveDir = orientation.forward * _moveInput.y + orientation.right * _moveInput.x;
-        Vector3 localMoveDir = subTransform.InverseTransformDirection(worldMoveDir).normalized;
+        Vector3 localMoveDir = _passenger.InverseTransformDirection(worldMoveDir).normalized;
 
         if (OnSlope() && !_isExitingSlope)
         {
-            Vector3 localSlopeNormal = subTransform.InverseTransformDirection(slopeHit.normal);
+            Vector3 localSlopeNormal = _passenger.InverseTransformDirection(slopeHit.normal);
             Vector3 slopeMoveDir = Vector3.ProjectOnPlane(localMoveDir, localSlopeNormal).normalized;
-            _localVelocity += slopeMoveDir * (_moveSpeed * 20f * Time.fixedDeltaTime);
+            vel += slopeMoveDir * (_moveSpeed * 20f * Time.fixedDeltaTime);
 
-            if (_localVelocity.y > 0f)
-                _localVelocity.y -= 80f * Time.fixedDeltaTime;
+            if (vel.y > 0f)
+                vel.y -= 80f * Time.fixedDeltaTime;
         }
         else if (_isGrounded)
         {
-            _localVelocity += localMoveDir * (_moveSpeed * 10f * Time.fixedDeltaTime);
+            vel += localMoveDir * (_moveSpeed * 10f * Time.fixedDeltaTime);
         }
         else
         {
-            _localVelocity += localMoveDir * (_moveSpeed * 10f * airMultiplier * Time.fixedDeltaTime);
+            vel += localMoveDir * (_moveSpeed * 10f * airMultiplier * Time.fixedDeltaTime);
         }
+        _passenger.LocalVelocity = vel;
     }
 
     private void ApplyLocalDragAndSpeedControl()
     {
+        Vector3 vel = _passenger.LocalVelocity;
+
         if (_isSwimming)
         {
-            _localVelocity = Vector3.Lerp(_localVelocity, Vector3.zero, waterDrag * Time.fixedDeltaTime);
-            if (_moveInput.sqrMagnitude < 0.01f && !_isSwimmingUp && !_isSwimmingDown && _localVelocity.sqrMagnitude < 0.0025f)
-                _localVelocity = Vector3.zero;
+            vel = Vector3.Lerp(vel, Vector3.zero, waterDrag * Time.fixedDeltaTime);
+            if (_moveInput.sqrMagnitude < 0.01f && !_isSwimmingUp && !_isSwimmingDown && vel.sqrMagnitude < 0.0025f)
+                vel = Vector3.zero;
 
-            if (_localVelocity.magnitude > _moveSpeed)
-                _localVelocity = _localVelocity.normalized * _moveSpeed;
+            if (vel.magnitude > _moveSpeed)
+                vel = vel.normalized * _moveSpeed;
 
+            _passenger.LocalVelocity = vel;
             return;
         }
 
         if (_isGrounded)
         {
-            Vector2 flatLocalVel = new Vector2(_localVelocity.x, _localVelocity.z);
+            Vector2 flatLocalVel = new Vector2(vel.x, vel.z);
             flatLocalVel = Vector2.Lerp(flatLocalVel, Vector2.zero, groundDrag * Time.fixedDeltaTime);
 
             if (_moveInput.sqrMagnitude < 0.01f && flatLocalVel.sqrMagnitude < 0.0025f)
                 flatLocalVel = Vector2.zero;
 
-            _localVelocity.x = flatLocalVel.x;
-            _localVelocity.z = flatLocalVel.y;
+            vel.x = flatLocalVel.x;
+            vel.z = flatLocalVel.y;
         }
 
         if (OnSlope() && !_isExitingSlope)
         {
-            if (_localVelocity.magnitude > _moveSpeed)
-                _localVelocity = _localVelocity.normalized * _moveSpeed;
+            if (vel.magnitude > _moveSpeed)
+                vel = vel.normalized * _moveSpeed;
         }
         else
         {
-            Vector2 flatLocalVel = new Vector2(_localVelocity.x, _localVelocity.z);
+            Vector2 flatLocalVel = new Vector2(vel.x, vel.z);
             if (flatLocalVel.magnitude > _moveSpeed)
             {
                 flatLocalVel = flatLocalVel.normalized * _moveSpeed;
-                _localVelocity.x = flatLocalVel.x;
-                _localVelocity.z = flatLocalVel.y;
+                vel.x = flatLocalVel.x;
+                vel.z = flatLocalVel.y;
             }
         }
+        _passenger.LocalVelocity = vel;
     }
 
     private void MovementStateHandler()
     {
         if (_isGrounded && !_isSprinting && !_isSwimming)
         {
-            movementState = MovementState.walking;
             _rb.linearDamping = groundDrag;
             _moveSpeed = walkspeed;
             _rb.useGravity = !OnSlope();
         }
         else if (_isGrounded && _isSprinting && !_isSwimming)
         {
-            movementState = MovementState.sprinting;
             _rb.linearDamping = groundDrag;
             _moveSpeed = runspeed;
             _rb.useGravity = !OnSlope();
         }
         else if (!_isGrounded && !_isSwimming)
         {
-            movementState = MovementState.air;
             _rb.linearDamping = 0;
             _rb.useGravity = !OnSlope();
         }
@@ -392,15 +319,7 @@ public class PlayerMovement : MonoBehaviour
 
     private void MovePlayer()
     {
-        if (boardedSubmarine != null && _isGrounded && _moveInput.sqrMagnitude < 0.01f)
-        {
-            Vector3 subVel = boardedSubmarine.GetCurrentVelocity();
-            Vector3 relVel = _rb.linearVelocity - subVel;
-            Vector3 dampedRelXZ = Vector3.Lerp(new Vector3(relVel.x, 0f, relVel.z), Vector3.zero,
-                groundDrag * Time.fixedDeltaTime);
-            _rb.linearVelocity = new Vector3(subVel.x + dampedRelXZ.x, _rb.linearVelocity.y, subVel.z + dampedRelXZ.z);
-        }
-
+        
         if (_isSwimming)
         {
             Vector3 swimDirection = cameraTransform.forward * _moveInput.y + cameraTransform.right * _moveInput.x;
@@ -438,10 +357,7 @@ public class PlayerMovement : MonoBehaviour
 
     private void SpeedControl()
     {
-        Vector3 subVel = (boardedSubmarine != null && !_isSwimming)
-            ? boardedSubmarine.GetCurrentVelocity()
-            : Vector3.zero;
-        Vector3 relativeVel = _rb.linearVelocity - subVel;
+       
 
         if (_isSwimming)
         {
@@ -455,16 +371,16 @@ public class PlayerMovement : MonoBehaviour
         if (OnSlope() && !_isExitingSlope)
         {
             if (_rb.linearVelocity.magnitude > _moveSpeed)
-                _rb.linearVelocity = subVel + (relativeVel.normalized * _moveSpeed);
+                _rb.linearVelocity = _rb.linearVelocity.normalized * _moveSpeed;
+            
         }
         else
         {
-            Vector3 flatRelVel = new Vector3(relativeVel.x, 0f, relativeVel.z);
-            if (flatRelVel.magnitude > _moveSpeed)
+            Vector3 flatVel = new Vector3(_rb.linearVelocity.x, 0f, _rb.linearVelocity.z);
+            if (flatVel.magnitude > _moveSpeed)
             {
-                Vector3 limitedFlat = flatRelVel.normalized * _moveSpeed;
-                _rb.linearVelocity =
-                    new Vector3(subVel.x + limitedFlat.x, _rb.linearVelocity.y, subVel.z + limitedFlat.z);
+                Vector3 limitedFlat = flatVel.normalized * _moveSpeed;
+                _rb.linearVelocity = new Vector3(limitedFlat.x, _rb.linearVelocity.y, limitedFlat.z);
             }
         }
     }
@@ -473,9 +389,11 @@ public class PlayerMovement : MonoBehaviour
     {
         _isExitingSlope = true;
 
-        if (boardedSubmarine != null && !_isSwimming)
+        if (_passenger.IsBoarded && !_isSwimming)
         {
-            _localVelocity.y = jumpForce * 0.65f;
+            Vector3 vel = _passenger.LocalVelocity;
+            vel.y = jumpForce * 0.65f;
+            _passenger.LocalVelocity = vel;
         }
         else
         {
@@ -508,6 +426,7 @@ public class PlayerMovement : MonoBehaviour
         {
             _isInteracting = false;
             _rb.position = destination.position;
+            _passenger.ResetLocalTracking();
         }
     }
 
@@ -632,7 +551,7 @@ public class PlayerMovement : MonoBehaviour
 
     public void ToggleRoomFlooding()
     {
-        if (boardedSubmarine == null || _currentRoom == null) return;
+        if (_passenger.IsBoarded || _currentRoom == null) return;
         _currentRoom.SetIsFlooding(!_currentRoom.GetIsFlooding());
     }
 
@@ -657,8 +576,8 @@ public class PlayerMovement : MonoBehaviour
         if (_isPiloting && submarine != null)
         {
             _moveInput = Vector2.zero;
-            _localVelocity = Vector3.zero;
-
+            _passenger.ResetLocalTracking();
+            
             Transform helmPos = submarine.GetPlayerPos();
             Transform subTransform = submarine.GetSubTransform();
             Rigidbody subRb = submarine.GetSubRigidbody();
@@ -690,9 +609,8 @@ public class PlayerMovement : MonoBehaviour
             _rb.rotation = Quaternion.identity;
             _rb.angularVelocity = Vector3.zero;
             transform.rotation = Quaternion.identity;
-
-
-            _lastVisualSubYaw = boardedSubmarine.GetSubTransform().eulerAngles.y;
+            
+            _lastVisualSubYaw = _passenger.BoardedSubmarine.GetSubTransform().eulerAngles.y;
             _hasLastVisualSubYaw = true;
 
             Cursor.lockState = CursorLockMode.Locked;
@@ -707,13 +625,7 @@ public class PlayerMovement : MonoBehaviour
 
     public void SetBoardedSubmarine(SubmarineNavigation sub)
     {
-        if (boardedSubmarine != null && sub == null && _rb != null)
-        {
-            _rb.linearVelocity = boardedSubmarine.GetSubTransform().TransformDirection(_localVelocity);
-        }
-
-        boardedSubmarine = sub;
-        _hasLocalSubPos = false;
+        _passenger.SetBoardedSubmarine(sub);
         _hasLastVisualSubYaw = false;
 
         if (_underwaterEnvironmentController != null)
@@ -725,7 +637,7 @@ public class PlayerMovement : MonoBehaviour
 
     private bool IsFlooded()
     {
-        if (boardedSubmarine == null) return true;
+        if (!_passenger.IsBoarded) return true;
         if (_currentRoom == null) return false;
 
         if (_currentRoom.floodLevel > 0.001f)

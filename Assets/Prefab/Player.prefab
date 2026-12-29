@@ -90,6 +90,37 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!1 &4693468304233945464
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2570472066727754863}
+  m_Layer: 6
+  m_Name: CarryPosition
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2570472066727754863
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4693468304233945464}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: -0.3, z: 1.5}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 3073691237525957311}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &4993013884445791541
 GameObject:
   m_ObjectHideFlags: 0
@@ -448,7 +479,7 @@ MonoBehaviour:
   activeSubmarine: {fileID: 0}
   boardedSubmarine: {fileID: 0}
   maxRayDistance: 5
-  interactDistance: 3.5
+  interactDistance: 2.5
   interactLayerMask:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -506,8 +537,8 @@ MonoBehaviour:
   slots:
   - item: {fileID: 11400000, guid: 72d878c91d342444a8bd57d41ca24376, type: 2}
     amount: 1
-  - item: {fileID: 0}
-    amount: 0
+  - item: {fileID: 11400000, guid: d0a71b64adb038640bee7c503a729eea, type: 2}
+    amount: 1
   - item: {fileID: 0}
     amount: 0
   - item: {fileID: 0}
@@ -683,5 +714,6 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 3288078242975932810}
+  - {fileID: 2570472066727754863}
   m_Father: {fileID: 1866766882631744766}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
