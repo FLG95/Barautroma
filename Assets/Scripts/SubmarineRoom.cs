@@ -91,6 +91,13 @@ public class SubmarineRoom : MonoBehaviour
             var underwater = other.GetComponent<UnderwaterEnvironmentController>();
             if (underwater != null) underwater.SetCurrentRoom(this);
         }
+        else if (other.TryGetComponent<EnemyFollowAI>(out var enemy) ||
+                 (enemy = other.GetComponentInParent<EnemyFollowAI>()) != null)
+        {
+            enemy.SetSubmarineRoom(this);
+            var passenger = enemy.GetComponent<SubmarinePassenger>();
+            if (passenger != null) passenger.SetBoardedSubmarine(_sub);
+        }
     }
 
     private void OnTriggerExit(Collider other)
@@ -106,17 +113,11 @@ public class SubmarineRoom : MonoBehaviour
             var underwater = other.GetComponent<UnderwaterEnvironmentController>();
             if (underwater != null) underwater.ClearCurrentRoom(this);
         }
-    }
-    
-    public void AddWater(float amount)
-    {
-        if (roomWater != null)
-            roomWater.AddWater(amount);
-    }
-
-    public void SetSubmarine(SubmarineNavigation sub)
-    {
-        _sub = sub;
+        else if (other.TryGetComponent<EnemyFollowAI>(out var enemy) ||
+                 (enemy = other.GetComponentInParent<EnemyFollowAI>()) != null)
+        {
+            enemy.ClearCurrentRoom(this);
+        }
     }
     
     public void RegisterHull(SubmarineHull hull)
@@ -129,5 +130,25 @@ public class SubmarineRoom : MonoBehaviour
     {
         if (hull != null)
             hullSegments.Remove(hull);
+    }
+    
+    public Vector3 GetRandomPointInRoom(float margin = 0.8f, bool useFullHeight = true, float fixedLocalY = 0f)
+    {
+        BoxCollider box = GetComponent<BoxCollider>();
+        if (box == null)
+            return transform.position;
+
+        Vector3 halfSize = box.size * 0.5f;
+        float maxX = Mathf.Max(0f, halfSize.x - margin);
+        float maxY = Mathf.Max(0f, halfSize.y - margin);
+        float maxZ = Mathf.Max(0f, halfSize.z - margin);
+
+        Vector3 localPoint = box.center + new Vector3(
+            Random.Range(-maxX, maxX),
+            useFullHeight ? Random.Range(-maxY, maxY) : fixedLocalY - box.center.y,
+            Random.Range(-maxZ, maxZ)
+        );
+
+        return transform.TransformPoint(localPoint);
     }
 }

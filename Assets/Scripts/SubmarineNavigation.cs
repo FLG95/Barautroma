@@ -8,7 +8,6 @@ public class SubmarineNavigation : MonoBehaviour
     [SerializeField] private float verticalSpeed = 5f;
     [SerializeField] private float turnSpeed = 1f;
     [SerializeField] private float deadzoneRadius = 0.05f;
-    [SerializeField] private float stabilizedForce = 1f;
 
     [Header("Visual Feedback (Sur l'écran)")] [SerializeField]
     private LineRenderer trajectoryLine;
@@ -20,6 +19,11 @@ public class SubmarineNavigation : MonoBehaviour
     [SerializeField] private Transform playerCameraPos;
     [SerializeField] private Transform subOrientation;
 
+    [Header("Stabilisation")]
+    [SerializeField] private float stabilizedForce = 5f;
+    [SerializeField] private float uprightDamping = 2f;
+    [SerializeField] private float idleVelocityDeadzone = 0.1f;
+    
     [Header("Throttle (Manette des gaz)")] [SerializeField]
     private Transform thrustLever;
     
@@ -175,9 +179,24 @@ public class SubmarineNavigation : MonoBehaviour
 
     public void StabilizeSubmarine()
     {
+        // Redressement avec amortissement (évite l'effet ressort/pendule)
         var uprightTorque = Vector3.Cross(transform.up, Vector3.up) * stabilizedForce;
-        _rb.AddTorque(uprightTorque, ForceMode.Acceleration);
-        _tickAngularAccel += uprightTorque;
+        var dampingTorque = new Vector3(-_rb.angularVelocity.x, 0f, -_rb.angularVelocity.z) * uprightDamping;
+        var totalTorque = uprightTorque + dampingTorque;
+
+        _rb.AddTorque(totalTorque, ForceMode.Acceleration);
+        _tickAngularAccel += totalTorque;
+
+        // Coupe les micro-dérives quand aucune commande n'est active
+        bool isIdle = !_hasCommand && Mathf.Abs(_currentThrottle) < 0.01f;
+        if (isIdle && GetTotalFloodRatio() < sinkThreshold)
+        {
+            if (_rb.linearVelocity.magnitude < idleVelocityDeadzone)
+                _rb.linearVelocity = Vector3.zero;
+
+            if (_rb.angularVelocity.magnitude < idleVelocityDeadzone)
+                _rb.angularVelocity = Vector3.zero;
+        }
     }
 
 
