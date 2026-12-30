@@ -93,6 +93,18 @@ public class WaterSas : MonoBehaviour, IInteractable
         Transform target = visual != null ? visual : transform.parent.Find("Visual");
         return new Vector2(target.localScale.x, target.localScale.z);
     }
+    
+    public void SetOpeningSize(Vector2 size, float thickness)
+    {
+        Transform target = visual != null ? visual : transform.Find("Visual");
+        if (target == null) return;
+
+        target.localScale = new Vector3(size.x, thickness, size.y);
+        target.localPosition = Vector3.zero;
+        _closedLocalScale = target.localScale;
+        _closedLocalPos = target.localPosition;
+        _openingSize = size;
+    }
 
     [ContextMenu("Ouvrir / Fermer la porte")]
     public void ToggleDoor() => _isOpen = !_isOpen;

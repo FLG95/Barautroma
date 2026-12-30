@@ -11,7 +11,8 @@ public class SubmarineWaterGrid : MonoBehaviour
     public float damping = 0.98f; // Amortissement des vagues (0.98 = très visqueux, 0.998 = très vif)
     public float pipeFactor = 6f; // Vitesse de propagation
 
-    [Header("Auto-Dimensionnement")] public bool autoFitToStructure = true;
+    [Header("Auto-Dimensionnement")] 
+    public bool autoFitToStructure = true;
     public float boundsPadding = 0.25f; // Petite marge autour de la coque
     public float floorOffsetY = 0.05f; // Décalage vertical léger au-dessus du sol
 
@@ -30,13 +31,12 @@ public class SubmarineWaterGrid : MonoBehaviour
     [Header("Couplage Vertical")] public SubmarineWaterGrid lowerGrid; // Grille de l'étage en dessous (null si étage 0)
     public SubmarineWaterGrid upperGrid; // Grille de l'étage au-dessus (null si dernier étage)
     [Range(1f, 20f)] public float verticalFlowRate = 8f; // Vitesse de chute/montée à travers un sas ouvert
-
-// True = une trappe est ouverte au plafond de cette cellule (l'eau peut monter vers upperGrid / descendre depuis upperGrid)
+    
+    // True = une trappe est ouverte au plafond de cette cellule (l'eau peut monter vers upperGrid / descendre depuis upperGrid)
     [HideInInspector] public bool[] isCeilingOpen;
 
     public bool[] isOcean;
-
-
+    
     // Tableaux plats (z * width + x) pour de meilleures perfs
     public float[] waterHeight;
     public bool[] isSolid; // True = mur ou porte fermée
@@ -616,16 +616,26 @@ public class SubmarineWaterGrid : MonoBehaviour
             if (col.gameObject.name.Contains("Floor") || col.gameObject.name.Contains("Roof"))
                 continue;
 
-            // Calcule les vraies bornes locales du BoxCollider
             Vector3 localCenter = transform.InverseTransformPoint(col.transform.TransformPoint(col.center));
-            Vector3 localSize = col.size;
-            Bounds localBounds = new Bounds(localCenter, localSize);
+            Vector3 localRight = transform.InverseTransformDirection(col.transform.right);
+            Vector3 localUp = transform.InverseTransformDirection(col.transform.up);
+            Vector3 localForward = transform.InverseTransformDirection(col.transform.forward);
 
-            // IGNORE tout mur qui appartient à un autre étage !
+            Vector3 localSize = new Vector3(
+                Mathf.Abs(localRight.x) * col.size.x + Mathf.Abs(localUp.x) * col.size.y + Mathf.Abs(localForward.x) * col.size.z,
+                Mathf.Abs(localRight.y) * col.size.x + Mathf.Abs(localUp.y) * col.size.y + Mathf.Abs(localForward.y) * col.size.z,
+                Mathf.Abs(localRight.z) * col.size.x + Mathf.Abs(localUp.z) * col.size.y + Mathf.Abs(localForward.z) * col.size.z
+            );
+
+            // IGNORE tout mur qui appartient à un autre étage
+            Bounds localBounds = new Bounds(localCenter, localSize);
             if (localBounds.max.y <= floorMinY + 0.05f || localBounds.min.y >= floorMaxY - 0.05f)
                 continue;
 
-            SetBoxSolid(localBounds, true);
+            // Petite tolérance anti-débordement flottant sur les cellules voisines
+            localSize.x = Mathf.Max(0.01f, localSize.x - 0.04f);
+            localSize.z = Mathf.Max(0.01f, localSize.z - 0.04f);
+            SetBoxSolid(new Bounds(localCenter, localSize), true);
         }
 
         DetectOceanCells();
@@ -747,14 +757,16 @@ public class SubmarineWaterGrid : MonoBehaviour
                 }
             }
         }
+        
+        // Aligne le coin min sur un multiple exact de cellSize
+        float minX = Mathf.Floor((localBounds.min.x - boundsPadding) / cellSize) * cellSize;
+        float minZ = Mathf.Floor((localBounds.min.z - boundsPadding) / cellSize) * cellSize;
+        float maxX = Mathf.Ceil((localBounds.max.x + boundsPadding) / cellSize) * cellSize;
+        float maxZ = Mathf.Ceil((localBounds.max.z + boundsPadding) / cellSize) * cellSize;
 
-        // Ajoute une légère marge horizontale
-        Vector3 min = localBounds.min - new Vector3(boundsPadding, 0f, boundsPadding);
-        Vector3 max = localBounds.max + new Vector3(boundsPadding, 0f, boundsPadding);
-
-        originLocal = new Vector3(min.x, min.y + floorOffsetY, min.z);
-        width = Mathf.Max(1, Mathf.CeilToInt((max.x - min.x) / cellSize));
-        depth = Mathf.Max(1, Mathf.CeilToInt((max.z - min.z) / cellSize));
+        originLocal = new Vector3(minX, localBounds.min.y + floorOffsetY, minZ);
+        width = Mathf.Max(1, Mathf.RoundToInt((maxX - minX) / cellSize));
+        depth = Mathf.Max(1, Mathf.RoundToInt((maxZ - minZ) / cellSize));
 
         Debug.Log(
             $"[SubmarineWaterGrid] Auto-Fit : originLocal={originLocal} | size={width}x{depth} (cellSize={cellSize})");
