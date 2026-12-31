@@ -471,14 +471,15 @@ public class SubmarineBuilderManager : MonoBehaviour
             gridGO.transform.SetParent(rb.transform, false);
             gridGO.transform.localPosition = Vector3.zero;
             gridGO.transform.localRotation = Quaternion.identity;
-
+            
             var mr = gridGO.AddComponent<MeshRenderer>();
             if (waterMaterial != null) mr.sharedMaterial = waterMaterial;
             gridGO.AddComponent<MeshFilter>();
 
             var grid = gridGO.AddComponent<SubmarineWaterGrid>();
-            grid.InitializeForRoom(rb.roomSize, waterCellSize, wallThickness * 0.5f + 0.02f);
-
+            float offset = wallThickness * 0.5f + 0.01f; // 0.1 au dessus du sol 0.1 en dessous du toit
+            grid.InitializeForRoom(rb.roomSize, waterCellSize, offset, offset);
+            
             // 2. Relier SubmarineRoomWater à la grille de sa salle
             var rw = rb.GetComponent<SubmarineRoomWater>();
             if (rw == null) rw = rb.gameObject.AddComponent<SubmarineRoomWater>();
@@ -637,11 +638,18 @@ public class SubmarineBuilderManager : MonoBehaviour
 
     private void OnValidate()
     {
-        ApplyRightWallsVisibility();
-
-        foreach (var room in GetComponentsInChildren<SubmarineRoomBuilder>())
+#if UNITY_EDITOR
+        UnityEditor.EditorApplication.delayCall += () =>
         {
-            room.AlignDoorsToGrid(false);
-        }
+            if (this == null) return;
+
+            ApplyRightWallsVisibility();
+
+            foreach (var room in GetComponentsInChildren<SubmarineRoomBuilder>())
+            {
+                room.AlignDoorsToGrid(false);
+            }
+        };
+#endif
     }
 }

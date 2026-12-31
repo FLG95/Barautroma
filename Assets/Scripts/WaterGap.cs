@@ -12,90 +12,209 @@ public class WaterGap : MonoBehaviour
     public SubmarineRoomWater roomA; // Pour VerticalHatch : la salle du HAUT
     public SubmarineRoomWater roomB; // Pour VerticalHatch : la salle du BAS
 
-    [Header("Ouverture")] [Range(0f, 1f)] public float openRatio = 0f; // 0 = fermé, 1 = ouvert
-    public float flowSpeed = 8f; // Vitesse de transfert (m³/s par mètre de différence)
+    [Header("Ouverture")] [Range(0f, 1f)] public float openRatio = 0f;
+    public float flowSpeed = 8f;
+    public float doorTopOffset = 0.05f; // Ajuste finement si l'eau est un poil trop basse/haute sous le cadre
+    public SubmarineHull linkedHull; // Optionnel : si assigné, pilote openRatio automatiquement
+    public int widthInCells = 0; // 0 = auto (1 pour une brèche, 2 pour une porte)
 
-    [Header("Visuel de vagues")] public SubmarineWaterGrid visualGridA;
+    [Header("Visuel de vagues (optionnel, rempli par le Builder)")]
+    public SubmarineWaterGrid visualGridA;
+
     public SubmarineWaterGrid visualGridB;
 
-    [Header("Océan (si un côté est extérieur / null)")]
-    public float oceanFloodRateM3s = 15f; // Débit de l'océan en m³/s quand le sas/porte est grand ouvert
+    private SubmarineWaterGrid GridA => visualGridA != null ? visualGridA : (roomA != null ? roomA.Grid : null);
+    private SubmarineWaterGrid GridB => visualGridB != null ? visualGridB : (roomB != null ? roomB.Grid : null);
 
-    
+    private BoxCollider _col;
+
     private void Start()
     {
         if (roomA != null && !roomA.connectedGaps.Contains(this))
             roomA.connectedGaps.Add(this);
         if (roomB != null && !roomB.connectedGaps.Contains(this))
             roomB.connectedGaps.Add(this);
+
+        if (linkedHull == null)
+            TryGetComponent(out linkedHull);
+
+        TryGetComponent(out _col);
     }
 
     private void FixedUpdate()
     {
+        if (linkedHull != null)
+            openRatio = linkedHull.IsPassable ? 1f : 0f;
+
         if (openRatio <= 0.001f) return;
 
         float dt = Time.fixedDeltaTime;
 
-        // Cas 1 : Porte ou sas donnant vers l'EXTÉRIEUR (un des deux côtés est null)
-        if (roomA == null && roomB != null)
+        bool hasA = GridA != null;
+        bool hasB = GridB != null;
+
+        // Cas 1 : Porte/brèche vers l'océan
+        if (hasA != hasB)
         {
-            float inflow = oceanFloodRateM3s * openRatio * dt;
-            roomB.AddWater(inflow);
-            if (visualGridB != null)
-                visualGridB.AddWaterAtWorldPos(transform.position, inflow);
-            return;
-        }
-        if (roomB == null && roomA != null)
-        {
-            float inflow = oceanFloodRateM3s * openRatio * dt;
-            roomA.AddWater(inflow);
-            if (visualGridA != null)
-                visualGridA.AddWaterAtWorldPos(transform.position, inflow);
-            return;
-        }
-        if (roomA == null && roomB == null)
-        {
+            SubmarineWaterGrid insideGrid = hasA ? GridA : GridB;
+            SubmarineRoomWater insideRoom = hasA ? roomA : roomB;
+            Vector3 doorPos = transform.position;
+            Vector3 dirInto = insideRoom.transform.position - doorPos;
+            dirInto.y = 0f;
+            dirInto = dirInto.sqrMagnitude > 0.001f ? dirInto.normalized : transform.forward;
+            Vector3 side = Vector3.Cross(Vector3.up, dirInto).normalized;
+
+            float halfCell = insideGrid.cellSize * 0.5f;
+            float inset = Mathf.Max(0.6f * insideGrid.cellSize, 0.35f);
+            float[] offsets = linkedHull != null ? new[] { 0f } : new[] { -halfCell, halfCell };
+
+            float doorMinY = GetOpeningMinWorldY();
+            float doorMaxY = GetDoorMaxWorldY();
+
+            foreach (float offset in offsets)
+            {
+                SubmarineWaterGrid.TransferFromOcean(
+                    insideGrid,
+                    doorPos + dirInto * inset + side * offset,
+                    flowSpeed * openRatio,
+                    doorMinY,
+                    doorMaxY,
+                    dt
+                );
+            }
+
             return;
         }
 
+        if (!hasA || !hasB) return;
+
+        // Cas 2 : Entre deux salles internes
         if (gapType == GapType.HorizontalDoor)
         {
-            float surfaceA = roomA.GetWorldSurfaceY();
-            float surfaceB = roomB.GetWorldSurfaceY();
-            float diff = surfaceA - surfaceB;
-            if (Mathf.Abs(diff) < 0.002f) return;
+            Vector3 doorPos = transform.position;
+            Vector3 dirToA = roomA.transform.position - doorPos;
+            dirToA.y = 0f;
+            dirToA = dirToA.sqrMagnitude > 0.001f ? dirToA.normalized : transform.forward;
+            Vector3 side = Vector3.Cross(Vector3.up, dirToA).normalized;
 
-            float flow = Mathf.Sign(diff) * Mathf.Sqrt(Mathf.Abs(diff)) * flowSpeed * openRatio * dt;
-            if (flow > 0f)
+            float halfCell = GridA.cellSize * 0.5f;
+            float inset = Mathf.Max(0.6f * GridA.cellSize, 0.35f);
+            float[] offsets = linkedHull != null
+                ? new[] { 0f }
+                : new[] { -halfCell, halfCell };
+
+            float doorMinY = GetOpeningMinWorldY();
+            float doorMaxY = GetDoorMaxWorldY();
+
+            foreach (float offset in offsets)
             {
-                float transfer = Mathf.Min(flow, roomA.FloodRatio * roomA.MaxVolume);
-                roomA.AddWater(-transfer, roomB);
-                roomB.AddWater(transfer, roomA);
-                if (visualGridB != null) visualGridB.AddWaterAtWorldPos(transform.position, transfer);
-            }
-            else
-            {
-                float transfer = Mathf.Min(-flow, roomB.FloodRatio * roomB.MaxVolume);
-                roomB.AddWater(-transfer, roomA);
-                roomA.AddWater(transfer, roomB);
-                if (visualGridA != null) visualGridA.AddWaterAtWorldPos(transform.position, transfer);
+                Vector3 lateral = side * offset;
+                SubmarineWaterGrid.TransferBetweenCells(
+                    GridA, doorPos + dirToA * inset + lateral,
+                    GridB, doorPos - dirToA * inset + lateral,
+                    flowSpeed * openRatio,
+                    doorMinY,
+                    doorMaxY,
+                    dt
+                );
             }
         }
         else // VerticalHatch (roomA = haut, roomB = bas)
         {
-            // Gravité uniquement : la montée est déjà gérée instantanément par PushExcessToNeighbors !
-            if (!roomB.IsFull)
-            {
-                float upperWater = roomA.FloodRatio * roomA.MaxVolume;
-                if (upperWater > 0.0001f)
-                {
-                    float spaceBelow = (1f - roomB.FloodRatio) * roomB.MaxVolume;
-                    float transfer = Mathf.Min(upperWater, spaceBelow, flowSpeed * openRatio * dt);
-                    roomA.AddWater(-transfer, roomB);
-                    roomB.AddWater(transfer, roomA);
-                    if (visualGridB != null) visualGridB.AddWaterAtWorldPos(transform.position, transfer);
-                }
-            }
+            SubmarineWaterGrid.TransferVerticalBetweenCells(
+                GridA, // salle du haut
+                GridB, // salle du bas
+                transform.position,
+                flowSpeed * openRatio,
+                dt
+            );
         }
+    }
+
+    private void LateUpdate()
+    {
+        if (openRatio <= 0.05f || gapType != GapType.HorizontalDoor) return;
+
+        bool hasA = GridA != null;
+        bool hasB = GridB != null;
+        if (!hasA && !hasB) return;
+
+        Vector3 doorPos = transform.position;
+        float doorMinY = GetOpeningMinWorldY();
+        float doorMaxY = GetDoorMaxWorldY();
+
+        // Cas Océan
+        if (hasA != hasB)
+        {
+            SubmarineWaterGrid insideGrid = hasA ? GridA : GridB;
+            SubmarineRoomWater insideRoom = hasA ? roomA : roomB;
+            Vector3 dirInto = insideRoom.transform.position - doorPos;
+            dirInto.y = 0f;
+            dirInto = dirInto.sqrMagnitude > 0.001f ? dirInto.normalized : transform.forward;
+            Vector3 side = Vector3.Cross(Vector3.up, dirInto).normalized;
+
+            float vCell = insideGrid.cellSize / insideGrid.visualSubdivision;
+            float halfWidth = GetEffectiveHalfWidth(insideGrid);
+            int steps = Mathf.Max(0, Mathf.FloorToInt(halfWidth / vCell));
+            int blendCells = insideGrid.visualSubdivision;
+
+            for (int k = -steps; k <= steps; k++)
+            {
+                Vector3 p = doorPos + side * (k * vCell);
+                SubmarineWaterGrid.WeldBoundaryToOcean(insideGrid, p, dirInto, doorMaxY, blendCells);
+            }
+
+            insideGrid.RebuildMesh();
+            return;
+        }
+
+        // Cas 2 salles internes
+        Vector3 dirToA = roomA.transform.position - doorPos;
+        dirToA.y = 0f;
+        dirToA = dirToA.sqrMagnitude > 0.001f ? dirToA.normalized : transform.forward;
+        Vector3 sideInternal = Vector3.Cross(Vector3.up, dirToA).normalized;
+
+        float vCellInternal = GridA.cellSize / GridA.visualSubdivision;
+        float halfWidthInternal = GetEffectiveHalfWidth(GridA);
+        int stepsInternal = Mathf.Max(0, Mathf.FloorToInt(halfWidthInternal / vCellInternal));
+        int blendCellsInternal = GridA.visualSubdivision;
+
+        for (int k = -stepsInternal; k <= stepsInternal; k++)
+        {
+            Vector3 p = doorPos + sideInternal * (k * vCellInternal);
+            SubmarineWaterGrid.WeldBoundaryVertices(
+                GridA, p, dirToA,
+                GridB, p, -dirToA,
+                doorMinY, doorMaxY,
+                blendCellsInternal
+            );
+        }
+
+        GridA.RebuildMesh();
+        GridB.RebuildMesh();
+    }
+
+    private float GetEffectiveHalfWidth(SubmarineWaterGrid refGrid)
+    {
+        if (widthInCells > 0)
+            return widthInCells * refGrid.cellSize * 0.5f;
+
+        // Auto : 1 case physique pour une brèche (linkedHull != null), 2 cases pour une porte
+        int cells = linkedHull != null ? 1 : 2;
+        return cells * refGrid.cellSize * 0.5f;
+    }
+
+    private float GetOpeningMinWorldY()
+    {
+        if (_col != null)
+            return _col.bounds.min.y;
+        return transform.position.y - 1.0f;
+    }
+
+    private float GetDoorMaxWorldY()
+    {
+        if (_col != null)
+            return _col.bounds.max.y + doorTopOffset;
+        return transform.position.y + 1.0f + doorTopOffset;
     }
 }

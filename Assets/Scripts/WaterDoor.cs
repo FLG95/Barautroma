@@ -12,8 +12,9 @@ public class WaterDoor : MonoBehaviour, IInteractable
     [SerializeField, Range(0f, 0.3f)] private float openHeightRatio = 0.05f;
 
     // Détecté automatiquement : true = Sas horizontal, false = Porte verticale
-    public bool IsSas { get; private set; }
-
+    [SerializeField] private bool isSas;
+    public bool IsSas => isSas;
+    
     private WaterGap _gap;
 
     private float _animProgress;
@@ -36,14 +37,7 @@ public class WaterDoor : MonoBehaviour, IInteractable
             _closedLocalScale = v.localScale;
             DetectOrientationAndSize(v);
         }
-
-        var manager = GetComponentInParent<SubmarineBuilderManager>();
-        if (manager != null)
-        {
-            // Un sas cible la grille de l'étage INFÉRIEUR, une porte cible sa propre grille
-            Vector3 probePos = IsSas ? transform.position + Vector3.down * 0.5f : transform.position;
-        }
-
+        
         _gap = GetComponent<WaterGap>();
         if (_gap != null)
             _gap.openRatio = _isOpen ? 1f : 0f;
@@ -66,9 +60,9 @@ public class WaterDoor : MonoBehaviour, IInteractable
     {
         Vector3 s = v.localScale;
         // Si l'axe le plus fin est Y, c'est un sas horizontal (sol/plafond)
-        IsSas = (s.y < s.x && s.y < s.z);
+        isSas = (s.y < s.x && s.y < s.z);
 
-        if (IsSas)
+        if (isSas)
         {
             _openingSize = new Vector2(s.x, s.z);
         }
@@ -123,12 +117,12 @@ public class WaterDoor : MonoBehaviour, IInteractable
         return _openingSize;
     }
 
-    public void SetOpeningSize(Vector2 size, float thickness, bool isSas = false)
+    public void SetOpeningSize(Vector2 size, float thickness, bool _isSas = false)
     {
         Transform v = VisualTransform;
         if (v == null) return;
 
-        IsSas = isSas;
+        isSas = _isSas;
         _openingSize = size;
 
         // Force la taille exacte sur le visuel

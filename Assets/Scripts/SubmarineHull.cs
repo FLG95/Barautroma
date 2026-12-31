@@ -7,8 +7,7 @@ public class SubmarineHull : MonoBehaviour
 
     [Header("Intégrité de la coque")]
     [Range(0f, 1f)] public float integrity = 1f; // 1 = intacte, 0 = détruite
-    [Range(0f, 1f)] public float leakThreshold = 0.75f; // En dessous de 85%, l'eau commence à s'infiltrer
-    [Range(0f, 1f)] public float passableThreshold = 0.30f; // En dessous de 30%, on peut passer à travers
+    [Range(0f, 1f)] public float passableThreshold = 0.01f; // En dessous de 1%, on peut passer à travers
     public float minImpactSpeed = 15f;
     public float maxLeakRate = 50f; // m³/s quand integrity == 0
 
@@ -19,14 +18,16 @@ public class SubmarineHull : MonoBehaviour
     public Color breachedColor = new Color(0.2f, 0.1f, 0.1f);  // Presque noir / percé
     public Material fogMaterial;
     public Material originalMaterial;
-
     
     [Header("Type de cloison")]
     public bool isExterior = true; // false = cloison interne (ne fuit pas depuis l'océan)
     [HideInInspector] public WaterGap internalGap; // Rempli automatiquement par SubmarineBuilderManager pour les SharedWall/SharedFloor
 
-    public bool IsLeaking => isExterior && integrity < leakThreshold;
-    public float BreachRatio => integrity < leakThreshold ? Mathf.InverseLerp(leakThreshold, 0f, integrity) : 0f;
+    // Fuit dès que la coque n'est plus à 100% (ex: à 99%)
+    public bool IsLeaking => isExterior && integrity < 1f;
+
+    // 0.01 à 99% -> 0.50 à 50% -> 1.00 à 0%
+    public float BreachRatio => isExterior ? Mathf.Clamp01(1f - integrity) : 0f;
     
     private MaterialPropertyBlock _mpb;
     private float _baseEmissionRate;
@@ -36,7 +37,7 @@ public class SubmarineHull : MonoBehaviour
     
     private BoxCollider _col;
     private bool _wasPassable = false;
-    private SubmarineWaterGrid[] _waterGrids;
+    private SubmarineWaterGrid _submarineWaterGrid;
     
     private void Awake()
     {
@@ -44,15 +45,15 @@ public class SubmarineHull : MonoBehaviour
             hullRenderer = GetComponentInChildren<MeshRenderer>();
 
         _mpb = new MaterialPropertyBlock();
-        
-        // S'enregistre auprès de la salle une seule fois
+
         if (room != null)
+        {
             room.RegisterHull(this);
-        
+            // Récupère la grille logique 3D attachée à la même salle
+            _submarineWaterGrid = room.GetComponentInChildren<SubmarineWaterGrid>();
+        }
+
         _col = GetComponent<BoxCollider>();
-        _waterGrids = GetComponentsInParent<SubmarineWaterGrid>(true);
-        if (_waterGrids.Length == 0 && transform.root != null)
-            _waterGrids = transform.root.GetComponentsInChildren<SubmarineWaterGrid>(true);
 
         if (hullRenderer != null)
         {
@@ -62,6 +63,33 @@ public class SubmarineHull : MonoBehaviour
         UpdateVisuals();
     }
 
+    private void FixedUpdate()
+    {
+        if (!IsLeaking || _submarineWaterGrid == null) return;
+
+        Vector3 pos = transform.position;
+        float damageRatio = BreachRatio; // 0.01 à 99% -> 1.0 à 0%
+
+        float floorWorldY = _submarineWaterGrid.transform.TransformPoint(_submarineWaterGrid.originLocal).y;
+        float maxY = _col != null ? _col.bounds.max.y : pos.y;
+        
+        // 1. Hauteur cible : au sol à 99%, exactement au haut de la brèche à 0%
+        float targetY = Mathf.Lerp(floorWorldY, maxY, damageRatio);
+        _submarineWaterGrid.FillColumnUpToWorldY(pos, targetY);
+
+        // 2. Débit d'inondation proportionnel aux dégâts (courbe carrée douce : 99% -> quasi nul, 50% -> 25%, 0% -> 100%)
+        float flowCurve = damageRatio * damageRatio;
+        float depth = Mathf.Max(0f, -pos.y);
+        float depthFactor = Mathf.Clamp(1f + depth / 100f, 1f, 4f);
+        float floodRatio = room != null ? room.floodLevel : 0f;
+        float pressureDiff = Mathf.Lerp(1f, 0.35f, floodRatio);
+
+        float leakRate = maxLeakRate * flowCurve * depthFactor * pressureDiff;
+        float addedVol = leakRate * Time.fixedDeltaTime;
+        _submarineWaterGrid.AddWaterVolumeAtWorldPos(pos, addedVol);
+        
+    }
+    
     private void OnDestroy()
     {
         if (room != null)
@@ -74,6 +102,7 @@ public class SubmarineHull : MonoBehaviour
         if (damageNormalized <= 0f) return;
         integrity = Mathf.Clamp01(integrity - damageNormalized);
         UpdateVisuals();
+        
     }
 
     /// Appelé par l'outil de soudure du joueur.
@@ -98,19 +127,7 @@ public class SubmarineHull : MonoBehaviour
 
     private void UpdateVisuals()
     {
-        // 1. Couleur du mur selon son intégrité (sans dupliquer le Material grâce au MaterialPropertyBlock)
-        if (hullRenderer != null)
-        {
-            Color targetColor = integrity > 0.5f
-                ? Color.Lerp(damagedColor, intactColor, (integrity - 0.5f) * 2f)
-                : Color.Lerp(breachedColor, damagedColor, integrity * 2f);
-
-            hullRenderer.GetPropertyBlock(_mpb);
-            _mpb.SetColor("_BaseColor", targetColor); // URP Lit
-            _mpb.SetColor("_Color", targetColor); // Fallback Standard shader
-            hullRenderer.SetPropertyBlock(_mpb);
-        }
-
+        
         // 4. Si c'est une cloison interne avec un WaterGap, son ouverture suit la gravité de la fissure
         if (!isExterior && internalGap != null)
         {
@@ -118,11 +135,6 @@ public class SubmarineHull : MonoBehaviour
         }
 
         // 5. Passage physique : sous 30%, le mur devient traversable (mais reste réparable)
-        if (_col != null)
-        {
-            _col.isTrigger = IsPassable;
-        }
-        
         bool isPassableNow = IsPassable;
         if (_col != null)
         {
@@ -166,6 +178,8 @@ public class SubmarineHull : MonoBehaviour
             }
         }
     }
+    
+    
 
     public void HandleImpact(float impactSpeed, Vector3 contactPoint, Vector3 contactNormal)
     {
