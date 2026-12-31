@@ -134,7 +134,6 @@ public class SubmarineHull : MonoBehaviour
         if (isPassableNow != _wasPassable)
         {
             _wasPassable = isPassableNow;
-            UpdateWaterGridOpening(isPassableNow);
         }
 
         // 6. Visuel : applique le matériau Fog quand c'est une brèche, sinon remet le matériau d'origine
@@ -176,18 +175,5 @@ public class SubmarineHull : MonoBehaviour
         ApplyDamage(damage);
     }
     
-    private void UpdateWaterGridOpening(bool isOpen)
-    {
-        if (_col == null || _waterGrids == null) return;
-
-        // Position exacte du centre de la brèche dans le monde
-        Vector3 breachWorldPos = transform.TransformPoint(_col.center);
-
-        foreach (var grid in _waterGrids)
-        {
-            if (grid == null || !grid.ContainsWorldPos(breachWorldPos)) continue;
-            grid.SetBreachState(breachWorldPos, _col.size, transform, isOpen);
-        }
-    }
     
 }

@@ -9,12 +9,10 @@ public class WaterSas : MonoBehaviour, IInteractable
     [SerializeField] private float animationDuration = 0.6f;
     [SerializeField, Range(0f, 0.3f)] private float openHeightRatio = 0.05f;
 
-    private SubmarineWaterGrid _lowerGrid;
     private float _animProgress;
     private Vector3 _closedLocalPos;
     private Quaternion _closedLocalRot;
     private Vector3 _closedLocalScale;
-    private Vector2 _openingSize;
     private bool _isOpen;
     private bool _lastPhysicallyOpen;
     private WaterGap _gap;
@@ -28,10 +26,6 @@ public class WaterSas : MonoBehaviour, IInteractable
         _closedLocalPos = visual.localPosition;
         _closedLocalRot = visual.localRotation;
         _closedLocalScale = visual.localScale;
-
-        var manager = GetComponentInParent<SubmarineBuilderManager>();
-        if (manager != null)
-            _lowerGrid = manager.GetWaterGridAtWorldPos(transform.position + Vector3.down * 0.5f);
         
         _gap = GetComponent<WaterGap>();
     }
@@ -39,25 +33,13 @@ public class WaterSas : MonoBehaviour, IInteractable
     private void Start()
     {
         Transform v = visual != null ? visual : transform.parent.Find("Visual");
-        _openingSize = new Vector2(v.localScale.x, v.localScale.z);
         _animProgress = _isOpen ? 1f : 0f;
-
-        _lastPhysicallyOpen = IsPhysicallyOpen();
-        if (_lowerGrid != null)
-            _lowerGrid.SetSasState(transform, _openingSize, _lastPhysicallyOpen);
+        
     }
 
     private void Update()
     {
         UpdateDoorMovement();
-
-        bool physicallyOpen = IsPhysicallyOpen();
-        if (physicallyOpen != _lastPhysicallyOpen)
-        {
-            _lastPhysicallyOpen = physicallyOpen;
-            if (_lowerGrid != null)
-                _lowerGrid.SetSasState(transform, _openingSize, physicallyOpen);
-        }
         
         if (_gap != null)
             _gap.openRatio = Mathf.SmoothStep(0f, 1f, _animProgress);
@@ -103,7 +85,6 @@ public class WaterSas : MonoBehaviour, IInteractable
         target.localPosition = Vector3.zero;
         _closedLocalScale = target.localScale;
         _closedLocalPos = target.localPosition;
-        _openingSize = size;
     }
 
     [ContextMenu("Ouvrir / Fermer la porte")]

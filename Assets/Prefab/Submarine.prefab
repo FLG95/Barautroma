@@ -29,7 +29,7 @@ Transform:
   m_GameObject: {fileID: 109637384882753926}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0, y: 3.6000004, z: -6.6000004}
+  m_LocalPosition: {x: 0, y: 3.6000004, z: -4.5}
   m_LocalScale: {x: 0.6, y: 4, z: 0.1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -158,7 +158,7 @@ Transform:
   m_GameObject: {fileID: 316696950632424065}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0, y: 3.6000004, z: 8.099999}
+  m_LocalPosition: {x: 0, y: 3.6000004, z: 6.75}
   m_LocalScale: {x: 0.6, y: 4, z: 0.1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -258,6 +258,104 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Ladder
   destinationA: {fileID: 5761848878553176080}
   destinationB: {fileID: 2577836646112999733}
+--- !u!1 &463797232709541272
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7729878478347782242}
+  - component: {fileID: 82890689221442501}
+  - component: {fileID: 6735716690371463473}
+  - component: {fileID: 5743032223243281985}
+  m_Layer: 7
+  m_Name: Room_5
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &7729878478347782242
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 463797232709541272}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 9.000001, z: -0.75}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 2532738207217391217}
+  m_Father: {fileID: 2115754257401958123}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &82890689221442501
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 463797232709541272}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 70baf8e0c044e7e43b20f8e9fe6b3644, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: '::'
+  roomSize: {x: 4, y: 3, z: 2}
+  fallbackCellSize: 0.5
+  defaultDoorPrefab: {fileID: 1179112546903981120, guid: b9b878d223f6a4e4792629dde385617e, type: 3}
+  defaultSasPrefab: {fileID: 1179112546903981120, guid: b9b878d223f6a4e4792629dde385617e, type: 3}
+  doors:
+  - side: 3
+    offsetCells: 0
+    offsetCellsZ: 0
+    widthCells: 2
+    heightCells: 3
+    doorInstance: {fileID: 0}
+  generateVisuals: 1
+  wallMaterial: {fileID: 2100000, guid: 73afaaef0fd1b3d4f9b5e6d9b8ec757f, type: 2}
+  floorMaterial: {fileID: 2100000, guid: 73afaaef0fd1b3d4f9b5e6d9b8ec757f, type: 2}
+  ceilingMaterial: {fileID: 2100000, guid: 73afaaef0fd1b3d4f9b5e6d9b8ec757f, type: 2}
+  showGizmos: 0
+--- !u!114 &6735716690371463473
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 463797232709541272}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6eb27711222658745b868c818599f42c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SubmarineRoom
+  floodLevel: 0
+  pumpActive: 1
+  pumpPower: 2
+  manualFloodRate: 40
+  hullSegments: []
+--- !u!114 &5743032223243281985
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 463797232709541272}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ebb8d3696611d69489490fc55448decd, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SubmarineRoomWater
+  roomSize: {x: 4.5, y: 3, z: 1.5}
+  waterVolume: 0
+  pumpActive: 0
+  pumpRateM3s: 2
+  visualGrid: {fileID: 6749053411969199020}
+  connectedGaps: []
 --- !u!1 &1063107722642521599
 GameObject:
   m_ObjectHideFlags: 0
@@ -325,7 +423,7 @@ Transform:
   - {fileID: 1833305948230082817}
   m_Father: {fileID: 4192133325335453553}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &1274249470781958099
+--- !u!1 &2155950808645709851
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -333,95 +431,123 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 6849545881343300900}
-  - component: {fileID: 2570079214876259444}
-  - component: {fileID: 8880910275163845281}
-  - component: {fileID: 7824416447638197119}
-  m_Layer: 7
-  m_Name: Room_6
+  - component: {fileID: 2532738207217391217}
+  - component: {fileID: 4045188656481669457}
+  - component: {fileID: 292133148475797602}
+  - component: {fileID: 6749053411969199020}
+  m_Layer: 0
+  m_Name: WaterGrid
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &6849545881343300900
+--- !u!4 &2532738207217391217
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1274249470781958099}
+  m_GameObject: {fileID: 2155950808645709851}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 9.500001, z: -2}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 2115754257401958123}
+  m_Father: {fileID: 7729878478347782242}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &2570079214876259444
+--- !u!23 &4045188656481669457
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2155950808645709851}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 6053ab9e3d62b38468efacd71603fe62, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!33 &292133148475797602
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2155950808645709851}
+  m_Mesh: {fileID: 0}
+--- !u!114 &6749053411969199020
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1274249470781958099}
+  m_GameObject: {fileID: 2155950808645709851}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 70baf8e0c044e7e43b20f8e9fe6b3644, type: 3}
+  m_Script: {fileID: 11500000, guid: 010f374f855be2941b484e3b374b0af9, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: '::'
-  roomSize: {x: 2, y: 3, z: 2}
-  snapToWaterGrid: 1
-  fallbackCellSize: 0.5
-  leftWall: 1
-  rightWall: 1
-  frontWall: 1
-  backWall: 2
-  floor: 1
-  ceiling: 2
-  doors: []
-  generateVisuals: 1
-  wallMaterial: {fileID: 2100000, guid: 73afaaef0fd1b3d4f9b5e6d9b8ec757f, type: 2}
-  floorMaterial: {fileID: 2100000, guid: 73afaaef0fd1b3d4f9b5e6d9b8ec757f, type: 2}
-  ceilingMaterial: {fileID: 2100000, guid: 73afaaef0fd1b3d4f9b5e6d9b8ec757f, type: 2}
-  showGizmos: 1
---- !u!114 &8880910275163845281
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1274249470781958099}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 6eb27711222658745b868c818599f42c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SubmarineRoom
-  floodLevel: 0
-  pumpActive: 1
-  pumpPower: 2
-  manualFloodRate: 40
-  hullSegments: []
---- !u!114 &7824416447638197119
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1274249470781958099}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ebb8d3696611d69489490fc55448decd, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SubmarineRoomWater
-  roomSize: {x: 2, y: 3, z: 2}
-  waterVolume: 0
-  pumpActive: 0
-  pumpRateM3s: 2
-  visualGrid: {fileID: 0}
-  connectedGaps: []
---- !u!1 &1770199829972737388
+  m_EditorClassIdentifier: Assembly-CSharp::SubmarineWaterGrid
+  width: 6
+  depth: 2
+  cellSize: 0.75
+  originLocal: {x: -2.25, y: -1.355, z: -0.75}
+  maxWaterHeight: 2.855
+  gravity: 9.81
+  damping: 0.98
+  pipeFactor: 6
+  waterHeight:
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+--- !u!1 &2276219193406972285
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -429,94 +555,158 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 1874016875940895091}
-  - component: {fileID: 7030180543557011095}
-  - component: {fileID: 7008263814343411540}
-  - component: {fileID: 3055242041317616919}
-  m_Layer: 7
-  m_Name: Room_5
+  - component: {fileID: 7078631268453507959}
+  - component: {fileID: 5013046388130976743}
+  - component: {fileID: 3993476740832812846}
+  - component: {fileID: 3899531717861393248}
+  m_Layer: 0
+  m_Name: WaterGrid
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &1874016875940895091
+--- !u!4 &7078631268453507959
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1770199829972737388}
+  m_GameObject: {fileID: 2276219193406972285}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 9.500001, z: 1.5}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 2115754257401958123}
+  m_Father: {fileID: 5083794725360845310}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &7030180543557011095
+--- !u!23 &5013046388130976743
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2276219193406972285}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 6053ab9e3d62b38468efacd71603fe62, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!33 &3993476740832812846
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2276219193406972285}
+  m_Mesh: {fileID: 0}
+--- !u!114 &3899531717861393248
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1770199829972737388}
+  m_GameObject: {fileID: 2276219193406972285}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 70baf8e0c044e7e43b20f8e9fe6b3644, type: 3}
+  m_Script: {fileID: 11500000, guid: 010f374f855be2941b484e3b374b0af9, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: '::'
-  roomSize: {x: 5, y: 3, z: 5}
-  snapToWaterGrid: 1
-  fallbackCellSize: 0.5
-  leftWall: 1
-  rightWall: 1
-  frontWall: 1
-  backWall: 2
-  floor: 1
-  ceiling: 2
-  doors: []
-  generateVisuals: 1
-  wallMaterial: {fileID: 2100000, guid: 73afaaef0fd1b3d4f9b5e6d9b8ec757f, type: 2}
-  floorMaterial: {fileID: 2100000, guid: 73afaaef0fd1b3d4f9b5e6d9b8ec757f, type: 2}
-  ceilingMaterial: {fileID: 2100000, guid: 73afaaef0fd1b3d4f9b5e6d9b8ec757f, type: 2}
-  showGizmos: 1
---- !u!114 &7008263814343411540
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1770199829972737388}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 6eb27711222658745b868c818599f42c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SubmarineRoom
-  floodLevel: 0
-  pumpActive: 1
-  pumpPower: 2
-  manualFloodRate: 40
-  hullSegments: []
---- !u!114 &3055242041317616919
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1770199829972737388}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ebb8d3696611d69489490fc55448decd, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SubmarineRoomWater
-  roomSize: {x: 5, y: 3, z: 5}
-  waterVolume: 0
-  pumpActive: 0
-  pumpRateM3s: 2
-  visualGrid: {fileID: 0}
-  connectedGaps: []
+  m_EditorClassIdentifier: Assembly-CSharp::SubmarineWaterGrid
+  width: 6
+  depth: 8
+  cellSize: 0.75
+  originLocal: {x: -2.25, y: -1.355, z: -3}
+  maxWaterHeight: 2.855
+  gravity: 9.81
+  damping: 0.98
+  pipeFactor: 6
+  waterHeight:
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
 --- !u!1 &2514319030952545648
 GameObject:
   m_ObjectHideFlags: 0
@@ -549,102 +739,6 @@ Transform:
   - {fileID: 3181725849234256510}
   m_Father: {fileID: 4192133325335453553}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &2529504785453554202
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 5268162646716157372}
-  - component: {fileID: 2254984564914378170}
-  - component: {fileID: 482644173505486166}
-  - component: {fileID: 6286542170130567059}
-  m_Layer: 7
-  m_Name: Room_2
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &5268162646716157372
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2529504785453554202}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 3.5, z: 9.5}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 2115754257401958123}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &2254984564914378170
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2529504785453554202}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 70baf8e0c044e7e43b20f8e9fe6b3644, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: '::'
-  roomSize: {x: 5, y: 3, z: 7}
-  snapToWaterGrid: 1
-  fallbackCellSize: 0.5
-  leftWall: 1
-  rightWall: 1
-  frontWall: 1
-  backWall: 2
-  floor: 1
-  ceiling: 2
-  doors: []
-  generateVisuals: 1
-  wallMaterial: {fileID: 2100000, guid: 73afaaef0fd1b3d4f9b5e6d9b8ec757f, type: 2}
-  floorMaterial: {fileID: 2100000, guid: 73afaaef0fd1b3d4f9b5e6d9b8ec757f, type: 2}
-  ceilingMaterial: {fileID: 2100000, guid: 73afaaef0fd1b3d4f9b5e6d9b8ec757f, type: 2}
-  showGizmos: 1
---- !u!114 &482644173505486166
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2529504785453554202}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 6eb27711222658745b868c818599f42c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SubmarineRoom
-  floodLevel: 0
-  pumpActive: 1
-  pumpPower: 2
-  manualFloodRate: 40
-  hullSegments: []
---- !u!114 &6286542170130567059
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2529504785453554202}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ebb8d3696611d69489490fc55448decd, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SubmarineRoomWater
-  roomSize: {x: 5, y: 3, z: 7}
-  waterVolume: 0
-  pumpActive: 0
-  pumpRateM3s: 2
-  visualGrid: {fileID: 0}
-  connectedGaps: []
 --- !u!1 &3230074657808820446
 GameObject:
   m_ObjectHideFlags: 0
@@ -743,102 +837,6 @@ MonoBehaviour:
   throttleRate: 0.5
   throttleZeroSnapZone: 0.2
   maxLeverTravel: 0.2
---- !u!1 &3293289685640975929
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 92227408249416820}
-  - component: {fileID: 6780058928496212233}
-  - component: {fileID: 7566732235205185272}
-  - component: {fileID: 5714832714343051714}
-  m_Layer: 7
-  m_Name: Room_4
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &92227408249416820
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3293289685640975929}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 6.500001, z: 6.5}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 2115754257401958123}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &6780058928496212233
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3293289685640975929}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 70baf8e0c044e7e43b20f8e9fe6b3644, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: '::'
-  roomSize: {x: 5, y: 3, z: 13}
-  snapToWaterGrid: 1
-  fallbackCellSize: 0.5
-  leftWall: 1
-  rightWall: 1
-  frontWall: 1
-  backWall: 2
-  floor: 1
-  ceiling: 2
-  doors: []
-  generateVisuals: 1
-  wallMaterial: {fileID: 2100000, guid: 73afaaef0fd1b3d4f9b5e6d9b8ec757f, type: 2}
-  floorMaterial: {fileID: 2100000, guid: 73afaaef0fd1b3d4f9b5e6d9b8ec757f, type: 2}
-  ceilingMaterial: {fileID: 2100000, guid: 73afaaef0fd1b3d4f9b5e6d9b8ec757f, type: 2}
-  showGizmos: 1
---- !u!114 &7566732235205185272
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3293289685640975929}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 6eb27711222658745b868c818599f42c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SubmarineRoom
-  floodLevel: 0
-  pumpActive: 1
-  pumpPower: 2
-  manualFloodRate: 40
-  hullSegments: []
---- !u!114 &5714832714343051714
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3293289685640975929}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ebb8d3696611d69489490fc55448decd, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SubmarineRoomWater
-  roomSize: {x: 5, y: 3, z: 13}
-  waterVolume: 0
-  pumpActive: 0
-  pumpRateM3s: 2
-  visualGrid: {fileID: 0}
-  connectedGaps: []
 --- !u!1 &3299458369976557408
 GameObject:
   m_ObjectHideFlags: 0
@@ -864,12 +862,184 @@ Transform:
   m_GameObject: {fileID: 3299458369976557408}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0.5, z: -7}
+  m_LocalPosition: {x: 0, y: 0.5, z: 7}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1521868254550045753}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &3803660157071217005
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 983899245391866393}
+  - component: {fileID: 7415870100223181081}
+  - component: {fileID: 121978221233824518}
+  - component: {fileID: 8616040570213036637}
+  m_Layer: 0
+  m_Name: WaterGrid
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &983899245391866393
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3803660157071217005}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 6983416526617784170}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!23 &7415870100223181081
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3803660157071217005}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 6053ab9e3d62b38468efacd71603fe62, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!33 &121978221233824518
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3803660157071217005}
+  m_Mesh: {fileID: 0}
+--- !u!114 &8616040570213036637
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3803660157071217005}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 010f374f855be2941b484e3b374b0af9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SubmarineWaterGrid
+  width: 6
+  depth: 10
+  cellSize: 0.75
+  originLocal: {x: -2.25, y: -1.355, z: -3.75}
+  maxWaterHeight: 2.855
+  gravity: 9.81
+  damping: 0.98
+  pipeFactor: 6
+  waterHeight:
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
 --- !u!1 &4266380809779830126
 GameObject:
   m_ObjectHideFlags: 0
@@ -1016,6 +1186,104 @@ MonoBehaviour:
   waterMaterial: {fileID: 2100000, guid: 6053ab9e3d62b38468efacd71603fe62, type: 2}
   captureMaterial: {fileID: 2100000, guid: 113b9cb1e94d7b346a53a7aa7b5644ef, type: 2}
   roofRenderers: []
+--- !u!1 &4292361956917364358
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6983416526617784170}
+  - component: {fileID: 8989400686577220771}
+  - component: {fileID: 6624404870085621577}
+  - component: {fileID: 4848792009900675338}
+  m_Layer: 7
+  m_Name: Room_2
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6983416526617784170
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4292361956917364358}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 6.000001, z: -2.25}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 983899245391866393}
+  m_Father: {fileID: 2115754257401958123}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &8989400686577220771
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4292361956917364358}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 70baf8e0c044e7e43b20f8e9fe6b3644, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: '::'
+  roomSize: {x: 4, y: 3, z: 8}
+  fallbackCellSize: 0.5
+  defaultDoorPrefab: {fileID: 1179112546903981120, guid: b9b878d223f6a4e4792629dde385617e, type: 3}
+  defaultSasPrefab: {fileID: 1179112546903981120, guid: b9b878d223f6a4e4792629dde385617e, type: 3}
+  doors:
+  - side: 2
+    offsetCells: 0
+    offsetCellsZ: 0
+    widthCells: 2
+    heightCells: 3
+    doorInstance: {fileID: 0}
+  generateVisuals: 1
+  wallMaterial: {fileID: 2100000, guid: 73afaaef0fd1b3d4f9b5e6d9b8ec757f, type: 2}
+  floorMaterial: {fileID: 2100000, guid: 73afaaef0fd1b3d4f9b5e6d9b8ec757f, type: 2}
+  ceilingMaterial: {fileID: 2100000, guid: 73afaaef0fd1b3d4f9b5e6d9b8ec757f, type: 2}
+  showGizmos: 0
+--- !u!114 &6624404870085621577
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4292361956917364358}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6eb27711222658745b868c818599f42c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SubmarineRoom
+  floodLevel: 0
+  pumpActive: 1
+  pumpPower: 2
+  manualFloodRate: 40
+  hullSegments: []
+--- !u!114 &4848792009900675338
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4292361956917364358}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ebb8d3696611d69489490fc55448decd, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SubmarineRoomWater
+  roomSize: {x: 4.5, y: 3, z: 7.5}
+  waterVolume: 0
+  pumpActive: 0
+  pumpRateM3s: 2
+  visualGrid: {fileID: 8616040570213036637}
+  connectedGaps: []
 --- !u!1 &4299924863308696078
 GameObject:
   m_ObjectHideFlags: 0
@@ -1047,6 +1315,398 @@ Transform:
   m_Children: []
   m_Father: {fileID: 768447023567314850}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &4505995912893736556
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6199786066295940114}
+  - component: {fileID: 3356657431149328990}
+  - component: {fileID: 4493611045423135837}
+  - component: {fileID: 1032686968528378509}
+  m_Layer: 7
+  m_Name: Room_3
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6199786066295940114
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4505995912893736556}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 6.000001, z: 6.75}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 6157962267087702367}
+  m_Father: {fileID: 2115754257401958123}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &3356657431149328990
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4505995912893736556}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 70baf8e0c044e7e43b20f8e9fe6b3644, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: '::'
+  roomSize: {x: 4, y: 3, z: 10}
+  fallbackCellSize: 0.5
+  defaultDoorPrefab: {fileID: 1179112546903981120, guid: b9b878d223f6a4e4792629dde385617e, type: 3}
+  defaultSasPrefab: {fileID: 1179112546903981120, guid: b9b878d223f6a4e4792629dde385617e, type: 3}
+  doors:
+  - side: 5
+    offsetCells: 0
+    offsetCellsZ: -5
+    widthCells: 2
+    heightCells: 2
+    doorInstance: {fileID: 0}
+  generateVisuals: 1
+  wallMaterial: {fileID: 2100000, guid: 73afaaef0fd1b3d4f9b5e6d9b8ec757f, type: 2}
+  floorMaterial: {fileID: 2100000, guid: 73afaaef0fd1b3d4f9b5e6d9b8ec757f, type: 2}
+  ceilingMaterial: {fileID: 2100000, guid: 73afaaef0fd1b3d4f9b5e6d9b8ec757f, type: 2}
+  showGizmos: 0
+--- !u!114 &4493611045423135837
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4505995912893736556}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6eb27711222658745b868c818599f42c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SubmarineRoom
+  floodLevel: 0
+  pumpActive: 1
+  pumpPower: 2
+  manualFloodRate: 40
+  hullSegments: []
+--- !u!114 &1032686968528378509
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4505995912893736556}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ebb8d3696611d69489490fc55448decd, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SubmarineRoomWater
+  roomSize: {x: 4.5, y: 3, z: 10.5}
+  waterVolume: 0
+  pumpActive: 0
+  pumpRateM3s: 2
+  visualGrid: {fileID: 5598962126263793774}
+  connectedGaps: []
+--- !u!1 &5064691152513865617
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 5083794725360845310}
+  - component: {fileID: 1245633406781941468}
+  - component: {fileID: 8582706702958290409}
+  - component: {fileID: 3109046753284272178}
+  m_Layer: 7
+  m_Name: Room_1
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &5083794725360845310
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5064691152513865617}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 3, z: 7.5}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 7078631268453507959}
+  m_Father: {fileID: 2115754257401958123}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1245633406781941468
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5064691152513865617}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 70baf8e0c044e7e43b20f8e9fe6b3644, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: '::'
+  roomSize: {x: 4, y: 3, z: 6}
+  fallbackCellSize: 0.5
+  defaultDoorPrefab: {fileID: 1179112546903981120, guid: b9b878d223f6a4e4792629dde385617e, type: 3}
+  defaultSasPrefab: {fileID: 1179112546903981120, guid: b9b878d223f6a4e4792629dde385617e, type: 3}
+  doors:
+  - side: 5
+    offsetCells: 0
+    offsetCellsZ: 0
+    widthCells: 2
+    heightCells: 2
+    doorInstance: {fileID: 0}
+  generateVisuals: 1
+  wallMaterial: {fileID: 2100000, guid: 73afaaef0fd1b3d4f9b5e6d9b8ec757f, type: 2}
+  floorMaterial: {fileID: 2100000, guid: 73afaaef0fd1b3d4f9b5e6d9b8ec757f, type: 2}
+  ceilingMaterial: {fileID: 2100000, guid: 73afaaef0fd1b3d4f9b5e6d9b8ec757f, type: 2}
+  showGizmos: 0
+--- !u!114 &8582706702958290409
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5064691152513865617}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6eb27711222658745b868c818599f42c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SubmarineRoom
+  floodLevel: 0
+  pumpActive: 1
+  pumpPower: 2
+  manualFloodRate: 40
+  hullSegments: []
+--- !u!114 &3109046753284272178
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5064691152513865617}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ebb8d3696611d69489490fc55448decd, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SubmarineRoomWater
+  roomSize: {x: 4.5, y: 3, z: 6}
+  waterVolume: 0
+  pumpActive: 0
+  pumpRateM3s: 2
+  visualGrid: {fileID: 3899531717861393248}
+  connectedGaps: []
+--- !u!1 &5283369526383334580
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6157962267087702367}
+  - component: {fileID: 7307175042874188433}
+  - component: {fileID: 8702675589080497248}
+  - component: {fileID: 5598962126263793774}
+  m_Layer: 0
+  m_Name: WaterGrid
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6157962267087702367
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5283369526383334580}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 6199786066295940114}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!23 &7307175042874188433
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5283369526383334580}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 6053ab9e3d62b38468efacd71603fe62, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!33 &8702675589080497248
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5283369526383334580}
+  m_Mesh: {fileID: 0}
+--- !u!114 &5598962126263793774
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5283369526383334580}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 010f374f855be2941b484e3b374b0af9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SubmarineWaterGrid
+  width: 6
+  depth: 14
+  cellSize: 0.75
+  originLocal: {x: -2.25, y: -1.355, z: -5.25}
+  maxWaterHeight: 2.855
+  gravity: 9.81
+  damping: 0.98
+  pipeFactor: 6
+  waterHeight:
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
 --- !u!1 &6034937686406583559
 GameObject:
   m_ObjectHideFlags: 0
@@ -1078,12 +1738,11 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 8906399163424585705}
-  - {fileID: 5268162646716157372}
-  - {fileID: 6745901113596665608}
-  - {fileID: 92227408249416820}
-  - {fileID: 1874016875940895091}
-  - {fileID: 6849545881343300900}
-  - {fileID: 3368505029945037289}
+  - {fileID: 5083794725360845310}
+  - {fileID: 6983416526617784170}
+  - {fileID: 6199786066295940114}
+  - {fileID: 905036071920111284}
+  - {fileID: 7729878478347782242}
   m_Father: {fileID: 4192133325335453553}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &4672640276457599330
@@ -1106,106 +1765,8 @@ MonoBehaviour:
   sharedFloorMaterial: {fileID: 2100000, guid: 73afaaef0fd1b3d4f9b5e6d9b8ec757f, type: 2}
   breachFogMaterial: {fileID: 2100000, guid: 3995b39b7f83a7e4bb6cf13a29d415a7, type: 2}
   waterMaterial: {fileID: 2100000, guid: 6053ab9e3d62b38468efacd71603fe62, type: 2}
-  waterGrid: {fileID: 0}
   hideRightWalls: 1
-  waterCellSize: 0.5
-  floorTolerance: 0.35
---- !u!1 &6206261626396903057
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 6745901113596665608}
-  - component: {fileID: 1421023368602637265}
-  - component: {fileID: 2318658576772871074}
-  - component: {fileID: 573168611523661476}
-  m_Layer: 7
-  m_Name: Room_3
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &6745901113596665608
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6206261626396903057}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 6.500001, z: -4.5}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 2115754257401958123}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &1421023368602637265
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6206261626396903057}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 70baf8e0c044e7e43b20f8e9fe6b3644, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: '::'
-  roomSize: {x: 5, y: 3, z: 9}
-  snapToWaterGrid: 1
-  fallbackCellSize: 0.5
-  leftWall: 1
-  rightWall: 1
-  frontWall: 1
-  backWall: 2
-  floor: 1
-  ceiling: 2
-  doors: []
-  generateVisuals: 1
-  wallMaterial: {fileID: 2100000, guid: 73afaaef0fd1b3d4f9b5e6d9b8ec757f, type: 2}
-  floorMaterial: {fileID: 2100000, guid: 73afaaef0fd1b3d4f9b5e6d9b8ec757f, type: 2}
-  ceilingMaterial: {fileID: 2100000, guid: 73afaaef0fd1b3d4f9b5e6d9b8ec757f, type: 2}
-  showGizmos: 1
---- !u!114 &2318658576772871074
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6206261626396903057}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 6eb27711222658745b868c818599f42c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SubmarineRoom
-  floodLevel: 0
-  pumpActive: 1
-  pumpPower: 2
-  manualFloodRate: 40
-  hullSegments: []
---- !u!114 &573168611523661476
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6206261626396903057}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ebb8d3696611d69489490fc55448decd, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SubmarineRoomWater
-  roomSize: {x: 5, y: 3, z: 9}
-  waterVolume: 0
-  pumpActive: 0
-  pumpRateM3s: 2
-  visualGrid: {fileID: 0}
-  connectedGaps: []
+  waterCellSize: 0.75
 --- !u!1 &6417296207444004026
 GameObject:
   m_ObjectHideFlags: 0
@@ -1234,10 +1795,11 @@ Transform:
   m_GameObject: {fileID: 6417296207444004026}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 3.5, z: -0.5}
+  m_LocalPosition: {x: 0, y: 3, z: -0.75}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 4614368678260584546}
   m_Father: {fileID: 2115754257401958123}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &8386904924153023293
@@ -1252,21 +1814,28 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 70baf8e0c044e7e43b20f8e9fe6b3644, type: 3}
   m_Name: 
   m_EditorClassIdentifier: '::'
-  roomSize: {x: 5, y: 3, z: 13}
-  snapToWaterGrid: 1
+  roomSize: {x: 4, y: 3, z: 10}
   fallbackCellSize: 0.5
-  leftWall: 1
-  rightWall: 1
-  frontWall: 2
-  backWall: 2
-  floor: 1
-  ceiling: 2
-  doors: []
+  defaultDoorPrefab: {fileID: 1179112546903981120, guid: b9b878d223f6a4e4792629dde385617e, type: 3}
+  defaultSasPrefab: {fileID: 1179112546903981120, guid: b9b878d223f6a4e4792629dde385617e, type: 3}
+  doors:
+  - side: 2
+    offsetCells: 0
+    offsetCellsZ: 0
+    widthCells: 2
+    heightCells: 3
+    doorInstance: {fileID: 0}
+  - side: 5
+    offsetCells: 0
+    offsetCellsZ: -4
+    widthCells: 2
+    heightCells: 2
+    doorInstance: {fileID: 0}
   generateVisuals: 1
   wallMaterial: {fileID: 2100000, guid: 73afaaef0fd1b3d4f9b5e6d9b8ec757f, type: 2}
   floorMaterial: {fileID: 2100000, guid: 73afaaef0fd1b3d4f9b5e6d9b8ec757f, type: 2}
   ceilingMaterial: {fileID: 2100000, guid: 73afaaef0fd1b3d4f9b5e6d9b8ec757f, type: 2}
-  showGizmos: 1
+  showGizmos: 0
 --- !u!114 &8441494946301688543
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1296,11 +1865,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ebb8d3696611d69489490fc55448decd, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SubmarineRoomWater
-  roomSize: {x: 5, y: 3, z: 13}
+  roomSize: {x: 4.5, y: 3, z: 10.5}
   waterVolume: 0
   pumpActive: 0
   pumpRateM3s: 2
-  visualGrid: {fileID: 0}
+  visualGrid: {fileID: 1154209344631912840}
   connectedGaps: []
 --- !u!1 &6910471723629821539
 GameObject:
@@ -1333,7 +1902,7 @@ Transform:
   m_Children: []
   m_Father: {fileID: 768447023567314850}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &7851132175183465687
+--- !u!1 &7121685941439296884
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1341,36 +1910,244 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 3368505029945037289}
-  m_Layer: 7
-  m_Name: Doors_Sas
+  - component: {fileID: 3886981779356318291}
+  - component: {fileID: 5049102991663203208}
+  - component: {fileID: 5987017483669692669}
+  - component: {fileID: 2037883847451781709}
+  m_Layer: 0
+  m_Name: WaterGrid
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &3368505029945037289
+--- !u!4 &3886981779356318291
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7851132175183465687}
+  m_GameObject: {fileID: 7121685941439296884}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 905036071920111284}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!23 &5049102991663203208
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7121685941439296884}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 6053ab9e3d62b38468efacd71603fe62, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!33 &5987017483669692669
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7121685941439296884}
+  m_Mesh: {fileID: 0}
+--- !u!114 &2037883847451781709
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7121685941439296884}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 010f374f855be2941b484e3b374b0af9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SubmarineWaterGrid
+  width: 6
+  depth: 6
+  cellSize: 0.75
+  originLocal: {x: -2.25, y: -1.355, z: -2.25}
+  maxWaterHeight: 2.855
+  gravity: 9.81
+  damping: 0.98
+  pipeFactor: 6
+  waterHeight:
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+--- !u!1 &7941303336831968469
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 905036071920111284}
+  - component: {fileID: 6930617993338030148}
+  - component: {fileID: 4075035634406622682}
+  - component: {fileID: 4568335271513377081}
+  m_Layer: 7
+  m_Name: Room_4
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &905036071920111284
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7941303336831968469}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 9.000001, z: 2.25}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 276608150257082095}
-  - {fileID: 5500608472772115029}
-  - {fileID: 7051738109671637295}
-  - {fileID: 7960626537868675833}
-  - {fileID: 1326847208671419139}
-  - {fileID: 4783831513248285105}
-  - {fileID: 8541504270005070173}
+  - {fileID: 3886981779356318291}
   m_Father: {fileID: 2115754257401958123}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &6930617993338030148
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7941303336831968469}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 70baf8e0c044e7e43b20f8e9fe6b3644, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: '::'
+  roomSize: {x: 4, y: 3, z: 4}
+  fallbackCellSize: 0.5
+  defaultDoorPrefab: {fileID: 1179112546903981120, guid: b9b878d223f6a4e4792629dde385617e, type: 3}
+  defaultSasPrefab: {fileID: 1179112546903981120, guid: b9b878d223f6a4e4792629dde385617e, type: 3}
+  doors:
+  - side: 3
+    offsetCells: 0
+    offsetCellsZ: 0
+    widthCells: 2
+    heightCells: 3
+    doorInstance: {fileID: 0}
+  generateVisuals: 1
+  wallMaterial: {fileID: 2100000, guid: 73afaaef0fd1b3d4f9b5e6d9b8ec757f, type: 2}
+  floorMaterial: {fileID: 2100000, guid: 73afaaef0fd1b3d4f9b5e6d9b8ec757f, type: 2}
+  ceilingMaterial: {fileID: 2100000, guid: 73afaaef0fd1b3d4f9b5e6d9b8ec757f, type: 2}
+  showGizmos: 0
+--- !u!114 &4075035634406622682
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7941303336831968469}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6eb27711222658745b868c818599f42c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SubmarineRoom
+  floodLevel: 0
+  pumpActive: 1
+  pumpPower: 2
+  manualFloodRate: 40
+  hullSegments: []
+--- !u!114 &4568335271513377081
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7941303336831968469}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ebb8d3696611d69489490fc55448decd, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SubmarineRoomWater
+  roomSize: {x: 4.5, y: 3, z: 4.5}
+  waterVolume: 0
+  pumpActive: 0
+  pumpRateM3s: 2
+  visualGrid: {fileID: 2037883847451781709}
+  connectedGaps: []
 --- !u!1 &8036760616816085631
 GameObject:
   m_ObjectHideFlags: 0
@@ -1399,7 +2176,7 @@ Transform:
   m_GameObject: {fileID: 8036760616816085631}
   serializedVersion: 2
   m_LocalRotation: {x: 0.5, y: 0.5, z: -0.5, w: 0.5}
-  m_LocalPosition: {x: -2.8, y: 5.499996, z: 0}
+  m_LocalPosition: {x: 0, y: 5.499996, z: 0}
   m_LocalScale: {x: 3, y: 1.5, z: 1.5}
   m_ConstrainProportionsScale: 1
   m_Children: []
@@ -1483,6 +2260,202 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 10, y: 2.2739588e-12, z: 10.000002}
   m_Center: {x: 0, y: 0, z: 0.0000009536743}
+--- !u!1 &8467430137962341938
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 4614368678260584546}
+  - component: {fileID: 962357879018181579}
+  - component: {fileID: 7608277194491543740}
+  - component: {fileID: 1154209344631912840}
+  m_Layer: 0
+  m_Name: WaterGrid
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &4614368678260584546
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8467430137962341938}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 8906399163424585705}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!23 &962357879018181579
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8467430137962341938}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 6053ab9e3d62b38468efacd71603fe62, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!33 &7608277194491543740
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8467430137962341938}
+  m_Mesh: {fileID: 0}
+--- !u!114 &1154209344631912840
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8467430137962341938}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 010f374f855be2941b484e3b374b0af9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SubmarineWaterGrid
+  width: 6
+  depth: 14
+  cellSize: 0.75
+  originLocal: {x: -2.25, y: -1.355, z: -5.25}
+  maxWaterHeight: 2.855
+  gravity: 9.81
+  damping: 0.98
+  pipeFactor: 6
+  waterHeight:
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
 --- !u!1 &8695286071646227421
 GameObject:
   m_ObjectHideFlags: 0
@@ -1514,76 +2487,6 @@ Transform:
   m_Children: []
   m_Father: {fileID: 1521868254550045753}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1001 &2450676315125976772
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 3368505029945037289}
-    m_Modifications:
-    - target: {fileID: 702024641950518676, guid: 12cb37cbb927100439c23264bdddc623, type: 3}
-      propertyPath: roomA
-      value: 
-      objectReference: {fileID: 6286542170130567059}
-    - target: {fileID: 702024641950518676, guid: 12cb37cbb927100439c23264bdddc623, type: 3}
-      propertyPath: roomB
-      value: 
-      objectReference: {fileID: 7570436930490774072}
-    - target: {fileID: 2437635671918186539, guid: 12cb37cbb927100439c23264bdddc623, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2437635671918186539, guid: 12cb37cbb927100439c23264bdddc623, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 3.2000003
-      objectReference: {fileID: 0}
-    - target: {fileID: 2437635671918186539, guid: 12cb37cbb927100439c23264bdddc623, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: 6
-      objectReference: {fileID: 0}
-    - target: {fileID: 2437635671918186539, guid: 12cb37cbb927100439c23264bdddc623, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 2437635671918186539, guid: 12cb37cbb927100439c23264bdddc623, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2437635671918186539, guid: 12cb37cbb927100439c23264bdddc623, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2437635671918186539, guid: 12cb37cbb927100439c23264bdddc623, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2437635671918186539, guid: 12cb37cbb927100439c23264bdddc623, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2437635671918186539, guid: 12cb37cbb927100439c23264bdddc623, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2437635671918186539, guid: 12cb37cbb927100439c23264bdddc623, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 3303745947839373420, guid: 12cb37cbb927100439c23264bdddc623, type: 3}
-      propertyPath: m_Name
-      value: Door
-      objectReference: {fileID: 0}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: 12cb37cbb927100439c23264bdddc623, type: 3}
---- !u!4 &276608150257082095 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 2437635671918186539, guid: 12cb37cbb927100439c23264bdddc623, type: 3}
-  m_PrefabInstance: {fileID: 2450676315125976772}
-  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &3227006156419774179
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -1646,356 +2549,6 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 3871291430512842722, guid: 375bf41deea4c26489f4d2e5a6be9e1b, type: 3}
   m_PrefabInstance: {fileID: 3227006156419774179}
   m_PrefabAsset: {fileID: 0}
---- !u!1001 &3728365022055041832
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 3368505029945037289}
-    m_Modifications:
-    - target: {fileID: 702024641950518676, guid: 12cb37cbb927100439c23264bdddc623, type: 3}
-      propertyPath: roomA
-      value: 
-      objectReference: {fileID: 7824416447638197119}
-    - target: {fileID: 702024641950518676, guid: 12cb37cbb927100439c23264bdddc623, type: 3}
-      propertyPath: roomB
-      value: 
-      objectReference: {fileID: 0}
-    - target: {fileID: 2437635671918186539, guid: 12cb37cbb927100439c23264bdddc623, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2437635671918186539, guid: 12cb37cbb927100439c23264bdddc623, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 9.2
-      objectReference: {fileID: 0}
-    - target: {fileID: 2437635671918186539, guid: 12cb37cbb927100439c23264bdddc623, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: -3
-      objectReference: {fileID: 0}
-    - target: {fileID: 2437635671918186539, guid: 12cb37cbb927100439c23264bdddc623, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 2437635671918186539, guid: 12cb37cbb927100439c23264bdddc623, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2437635671918186539, guid: 12cb37cbb927100439c23264bdddc623, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2437635671918186539, guid: 12cb37cbb927100439c23264bdddc623, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2437635671918186539, guid: 12cb37cbb927100439c23264bdddc623, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2437635671918186539, guid: 12cb37cbb927100439c23264bdddc623, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2437635671918186539, guid: 12cb37cbb927100439c23264bdddc623, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 3303745947839373420, guid: 12cb37cbb927100439c23264bdddc623, type: 3}
-      propertyPath: m_Name
-      value: Door (6)
-      objectReference: {fileID: 0}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: 12cb37cbb927100439c23264bdddc623, type: 3}
---- !u!4 &1326847208671419139 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 2437635671918186539, guid: 12cb37cbb927100439c23264bdddc623, type: 3}
-  m_PrefabInstance: {fileID: 3728365022055041832}
-  m_PrefabAsset: {fileID: 0}
---- !u!1001 &4614209159386173700
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 3368505029945037289}
-    m_Modifications:
-    - target: {fileID: 702024641950518676, guid: 12cb37cbb927100439c23264bdddc623, type: 3}
-      propertyPath: roomA
-      value: 
-      objectReference: {fileID: 5714832714343051714}
-    - target: {fileID: 702024641950518676, guid: 12cb37cbb927100439c23264bdddc623, type: 3}
-      propertyPath: roomB
-      value: 
-      objectReference: {fileID: 573168611523661476}
-    - target: {fileID: 2437635671918186539, guid: 12cb37cbb927100439c23264bdddc623, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2437635671918186539, guid: 12cb37cbb927100439c23264bdddc623, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 6.2
-      objectReference: {fileID: 0}
-    - target: {fileID: 2437635671918186539, guid: 12cb37cbb927100439c23264bdddc623, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2437635671918186539, guid: 12cb37cbb927100439c23264bdddc623, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 2437635671918186539, guid: 12cb37cbb927100439c23264bdddc623, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2437635671918186539, guid: 12cb37cbb927100439c23264bdddc623, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2437635671918186539, guid: 12cb37cbb927100439c23264bdddc623, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2437635671918186539, guid: 12cb37cbb927100439c23264bdddc623, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2437635671918186539, guid: 12cb37cbb927100439c23264bdddc623, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2437635671918186539, guid: 12cb37cbb927100439c23264bdddc623, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 3303745947839373420, guid: 12cb37cbb927100439c23264bdddc623, type: 3}
-      propertyPath: m_Name
-      value: Door (1)
-      objectReference: {fileID: 0}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: 12cb37cbb927100439c23264bdddc623, type: 3}
---- !u!4 &7051738109671637295 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 2437635671918186539, guid: 12cb37cbb927100439c23264bdddc623, type: 3}
-  m_PrefabInstance: {fileID: 4614209159386173700}
-  m_PrefabAsset: {fileID: 0}
---- !u!1001 &5200126335331209535
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 3368505029945037289}
-    m_Modifications:
-    - target: {fileID: 511589349048352846, guid: 2f97fff71ac866b46b4a56f9f2969f15, type: 3}
-      propertyPath: roomA
-      value: 
-      objectReference: {fileID: 6286542170130567059}
-    - target: {fileID: 511589349048352846, guid: 2f97fff71ac866b46b4a56f9f2969f15, type: 3}
-      propertyPath: roomB
-      value: 
-      objectReference: {fileID: 6286542170130567059}
-    - target: {fileID: 4513464141988526178, guid: 2f97fff71ac866b46b4a56f9f2969f15, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 4513464141988526178, guid: 2f97fff71ac866b46b4a56f9f2969f15, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 7.5
-      objectReference: {fileID: 0}
-    - target: {fileID: 4513464141988526178, guid: 2f97fff71ac866b46b4a56f9f2969f15, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: 1.7
-      objectReference: {fileID: 0}
-    - target: {fileID: 4513464141988526178, guid: 2f97fff71ac866b46b4a56f9f2969f15, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 4513464141988526178, guid: 2f97fff71ac866b46b4a56f9f2969f15, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 4513464141988526178, guid: 2f97fff71ac866b46b4a56f9f2969f15, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 4513464141988526178, guid: 2f97fff71ac866b46b4a56f9f2969f15, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 4513464141988526178, guid: 2f97fff71ac866b46b4a56f9f2969f15, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 4513464141988526178, guid: 2f97fff71ac866b46b4a56f9f2969f15, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 4513464141988526178, guid: 2f97fff71ac866b46b4a56f9f2969f15, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 7614386938233278137, guid: 2f97fff71ac866b46b4a56f9f2969f15, type: 3}
-      propertyPath: m_Name
-      value: Sas (3)
-      objectReference: {fileID: 0}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: 2f97fff71ac866b46b4a56f9f2969f15, type: 3}
---- !u!4 &8541504270005070173 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 4513464141988526178, guid: 2f97fff71ac866b46b4a56f9f2969f15, type: 3}
-  m_PrefabInstance: {fileID: 5200126335331209535}
-  m_PrefabAsset: {fileID: 0}
---- !u!1001 &5741503565993925330
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 3368505029945037289}
-    m_Modifications:
-    - target: {fileID: 702024641950518676, guid: 12cb37cbb927100439c23264bdddc623, type: 3}
-      propertyPath: roomA
-      value: 
-      objectReference: {fileID: 5714832714343051714}
-    - target: {fileID: 702024641950518676, guid: 12cb37cbb927100439c23264bdddc623, type: 3}
-      propertyPath: roomB
-      value: 
-      objectReference: {fileID: 573168611523661476}
-    - target: {fileID: 2437635671918186539, guid: 12cb37cbb927100439c23264bdddc623, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2437635671918186539, guid: 12cb37cbb927100439c23264bdddc623, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 6.2
-      objectReference: {fileID: 0}
-    - target: {fileID: 2437635671918186539, guid: 12cb37cbb927100439c23264bdddc623, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2437635671918186539, guid: 12cb37cbb927100439c23264bdddc623, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 2437635671918186539, guid: 12cb37cbb927100439c23264bdddc623, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2437635671918186539, guid: 12cb37cbb927100439c23264bdddc623, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2437635671918186539, guid: 12cb37cbb927100439c23264bdddc623, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2437635671918186539, guid: 12cb37cbb927100439c23264bdddc623, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2437635671918186539, guid: 12cb37cbb927100439c23264bdddc623, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2437635671918186539, guid: 12cb37cbb927100439c23264bdddc623, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 3303745947839373420, guid: 12cb37cbb927100439c23264bdddc623, type: 3}
-      propertyPath: m_Name
-      value: Door (5)
-      objectReference: {fileID: 0}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: 12cb37cbb927100439c23264bdddc623, type: 3}
---- !u!4 &7960626537868675833 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 2437635671918186539, guid: 12cb37cbb927100439c23264bdddc623, type: 3}
-  m_PrefabInstance: {fileID: 5741503565993925330}
-  m_PrefabAsset: {fileID: 0}
---- !u!1001 &7890921145305983614
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 3368505029945037289}
-    m_Modifications:
-    - target: {fileID: 702024641950518676, guid: 12cb37cbb927100439c23264bdddc623, type: 3}
-      propertyPath: roomA
-      value: 
-      objectReference: {fileID: 3055242041317616919}
-    - target: {fileID: 702024641950518676, guid: 12cb37cbb927100439c23264bdddc623, type: 3}
-      propertyPath: roomB
-      value: 
-      objectReference: {fileID: 7824416447638197119}
-    - target: {fileID: 2437635671918186539, guid: 12cb37cbb927100439c23264bdddc623, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2437635671918186539, guid: 12cb37cbb927100439c23264bdddc623, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 9.2
-      objectReference: {fileID: 0}
-    - target: {fileID: 2437635671918186539, guid: 12cb37cbb927100439c23264bdddc623, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: -1
-      objectReference: {fileID: 0}
-    - target: {fileID: 2437635671918186539, guid: 12cb37cbb927100439c23264bdddc623, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 2437635671918186539, guid: 12cb37cbb927100439c23264bdddc623, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2437635671918186539, guid: 12cb37cbb927100439c23264bdddc623, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2437635671918186539, guid: 12cb37cbb927100439c23264bdddc623, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2437635671918186539, guid: 12cb37cbb927100439c23264bdddc623, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2437635671918186539, guid: 12cb37cbb927100439c23264bdddc623, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2437635671918186539, guid: 12cb37cbb927100439c23264bdddc623, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 3303745947839373420, guid: 12cb37cbb927100439c23264bdddc623, type: 3}
-      propertyPath: m_Name
-      value: Door (4)
-      objectReference: {fileID: 0}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: 12cb37cbb927100439c23264bdddc623, type: 3}
---- !u!4 &5500608472772115029 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 2437635671918186539, guid: 12cb37cbb927100439c23264bdddc623, type: 3}
-  m_PrefabInstance: {fileID: 7890921145305983614}
-  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &8823643174378504797
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -2014,7 +2567,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 235708462503425384, guid: 9f534eb663ad58b4b980e34a84592d27, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 2.6
+      value: 2.25
       objectReference: {fileID: 0}
     - target: {fileID: 235708462503425384, guid: 9f534eb663ad58b4b980e34a84592d27, type: 3}
       propertyPath: m_LocalRotation.w
@@ -2048,6 +2601,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: Ladder
       objectReference: {fileID: 0}
+    - target: {fileID: 7966660510229051649, guid: 9f534eb663ad58b4b980e34a84592d27, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -7
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -2080,7 +2637,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 6083181947369860077, guid: 749528ca42f019140ba6a76d6349dec3, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 12.2
+      value: 11.25
       objectReference: {fileID: 0}
     - target: {fileID: 6083181947369860077, guid: 749528ca42f019140ba6a76d6349dec3, type: 3}
       propertyPath: m_LocalRotation.w
@@ -2144,74 +2701,4 @@ Transform:
 Transform:
   m_CorrespondingSourceObject: {fileID: 1708115056172082497, guid: 749528ca42f019140ba6a76d6349dec3, type: 3}
   m_PrefabInstance: {fileID: 8948642801451744344}
-  m_PrefabAsset: {fileID: 0}
---- !u!1001 &8989359485672470995
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 3368505029945037289}
-    m_Modifications:
-    - target: {fileID: 511589349048352846, guid: 2f97fff71ac866b46b4a56f9f2969f15, type: 3}
-      propertyPath: roomA
-      value: 
-      objectReference: {fileID: 6286542170130567059}
-    - target: {fileID: 511589349048352846, guid: 2f97fff71ac866b46b4a56f9f2969f15, type: 3}
-      propertyPath: roomB
-      value: 
-      objectReference: {fileID: 6286542170130567059}
-    - target: {fileID: 4513464141988526178, guid: 2f97fff71ac866b46b4a56f9f2969f15, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 4513464141988526178, guid: 2f97fff71ac866b46b4a56f9f2969f15, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 4.5
-      objectReference: {fileID: 0}
-    - target: {fileID: 4513464141988526178, guid: 2f97fff71ac866b46b4a56f9f2969f15, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: 9
-      objectReference: {fileID: 0}
-    - target: {fileID: 4513464141988526178, guid: 2f97fff71ac866b46b4a56f9f2969f15, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 4513464141988526178, guid: 2f97fff71ac866b46b4a56f9f2969f15, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 4513464141988526178, guid: 2f97fff71ac866b46b4a56f9f2969f15, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 4513464141988526178, guid: 2f97fff71ac866b46b4a56f9f2969f15, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 4513464141988526178, guid: 2f97fff71ac866b46b4a56f9f2969f15, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 4513464141988526178, guid: 2f97fff71ac866b46b4a56f9f2969f15, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 4513464141988526178, guid: 2f97fff71ac866b46b4a56f9f2969f15, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 7614386938233278137, guid: 2f97fff71ac866b46b4a56f9f2969f15, type: 3}
-      propertyPath: m_Name
-      value: Sas (1)
-      objectReference: {fileID: 0}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: 2f97fff71ac866b46b4a56f9f2969f15, type: 3}
---- !u!4 &4783831513248285105 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 4513464141988526178, guid: 2f97fff71ac866b46b4a56f9f2969f15, type: 3}
-  m_PrefabInstance: {fileID: 8989359485672470995}
   m_PrefabAsset: {fileID: 0}

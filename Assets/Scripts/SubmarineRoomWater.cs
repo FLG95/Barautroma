@@ -130,6 +130,6 @@ public class SubmarineRoomWater : MonoBehaviour
             AddWater(-pumpRateM3s * Time.fixedDeltaTime);
 
         if (visualGrid != null)
-            visualGrid.SyncRoomHeight(transform.position, roomSize, FloodRatio);
+            visualGrid.SyncRoomHeight(FloodRatio);
     }
 }

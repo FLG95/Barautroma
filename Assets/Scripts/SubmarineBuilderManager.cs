@@ -5,28 +5,22 @@ using UnityEngine;
 [ExecuteInEditMode]
 public class SubmarineBuilderManager : MonoBehaviour
 {
-    [Header("Paramètres")]
-    public float wallThickness = 0.25f;
+    [Header("Paramètres")] public float wallThickness = 0.25f;
     public float planeTolerance = 0.05f;
     public float minSegmentSize = 0.05f;
     public float maxHullSegmentSize = 2.0f; // Taille cible des dalles de coque (0 = désactivé)
 
     [Header("Matériaux (optionnel, repris sinon depuis les salles)")]
     public Material sharedWallMaterial;
+
     public Material sharedFloorMaterial;
     public Material breachFogMaterial;
-    
 
     [Header("Simulation d'eau (Auto-génération par étage)")]
     public Material waterMaterial;
-    public SubmarineWaterGrid waterGrid;
-
-    [Header("Debug / Éditeur")]
-    public bool hideRightWalls = false;
+    
+    [Header("Debug / Éditeur")] public bool hideRightWalls = false;
     public float waterCellSize = 0.5f;
-    public float floorTolerance = 0.35f; // Deux salles dont le sol est à moins de 35cm d'écart = même étage
-
-    private float Snap(float v) => Mathf.Round(v / waterCellSize) * waterCellSize;
     
     private struct RoomFace
     {
@@ -39,15 +33,14 @@ public class SubmarineBuilderManager : MonoBehaviour
         public bool isFloorOrCeiling;
         public bool isRoof;
         public Material material;
-        public GameObject breachPrefab;
     }
 
     [ContextMenu("Générer toutes les salles + Découper murs et sols communs")]
     public void BuildAllAndMerge()
     {
         SubmarineRoomBuilder[] rooms = GetComponentsInChildren<SubmarineRoomBuilder>();
-
-        // 1. Générer le trigger et instancier/aligner les portes de chaque salle
+        
+        // 1. Générer le trigger de chaque salle
         foreach (var room in rooms)
         {
             room.BuildRoom();
@@ -58,21 +51,7 @@ public class SubmarineBuilderManager : MonoBehaviour
         }
         
         WaterDoor[] doors = GetComponentsInChildren<WaterDoor>();
-        
-        SnapRoomsToWaterGrid(rooms);
-
-        if (waterGrid == null)
-            waterGrid = GetComponentInChildren<SubmarineWaterGrid>();
-
-        // 1. Générer le trigger de chaque salle
-        foreach (var room in rooms)
-        {
-            room.BuildRoom();
-            Transform hullRoot = room.transform.Find("Hull_Colliders");
-            Transform visualRoot = room.transform.Find("Room_Visuals");
-            if (hullRoot != null) ClearChildren(hullRoot);
-            if (visualRoot != null) ClearChildren(visualRoot);
-        }
+        Debug.Log($"[SubmarineBuilder] Portes trouvées : {doors.Length}");
 
         // Nettoyer l'ancien conteneur généré par le manager
         Transform mergedRoot = transform.Find("Merged_Structure");
@@ -90,17 +69,17 @@ public class SubmarineBuilderManager : MonoBehaviour
             Vector3 min = center - half;
             Vector3 max = center + half;
 
-            AddFace(allFaces, room, room.leftWall, 0, min.x, new Vector2(min.y, min.z), new Vector2(max.y, max.z),
+            AddFace(allFaces, room, 0, min.x, new Vector2(min.y, min.z), new Vector2(max.y, max.z),
                 false, false, room.wallMaterial);
-            AddFace(allFaces, room, room.rightWall, 0, max.x, new Vector2(min.y, min.z), new Vector2(max.y, max.z),
+            AddFace(allFaces, room, 0, max.x, new Vector2(min.y, min.z), new Vector2(max.y, max.z),
                 false, false, room.wallMaterial);
-            AddFace(allFaces, room, room.floor, 1, min.y, new Vector2(min.x, min.z), new Vector2(max.x, max.z), true,
+            AddFace(allFaces, room, 1, min.y, new Vector2(min.x, min.z), new Vector2(max.x, max.z), true,
                 false, room.floorMaterial);
-            AddFace(allFaces, room, room.ceiling, 1, max.y, new Vector2(min.x, min.z), new Vector2(max.x, max.z), true,
+            AddFace(allFaces, room, 1, max.y, new Vector2(min.x, min.z), new Vector2(max.x, max.z), true,
                 true, room.ceilingMaterial);
-            AddFace(allFaces, room, room.backWall, 2, min.z, new Vector2(min.x, min.y), new Vector2(max.x, max.y),
+            AddFace(allFaces, room, 2, min.z, new Vector2(min.x, min.y), new Vector2(max.x, max.y),
                 false, false, room.wallMaterial);
-            AddFace(allFaces, room, room.frontWall, 2, max.z, new Vector2(min.x, min.y), new Vector2(max.x, max.y),
+            AddFace(allFaces, room, 2, max.z, new Vector2(min.x, min.y), new Vector2(max.x, max.y),
                 false, false, room.wallMaterial);
         }
 
@@ -176,7 +155,7 @@ public class SubmarineBuilderManager : MonoBehaviour
                             }
                         }
                     }
-                    
+
                     if (isDoorOpening)
                     {
                         doorCutCount++;
@@ -208,11 +187,10 @@ public class SubmarineBuilderManager : MonoBehaviour
                 }
             }
         }
+        Debug.Log($"[SubmarineBuilder] Segments partagés: {sharedCount}, extérieurs: {exteriorCount}, portes découpées: {doorCutCount}");
 
-        // 5. Générer les grilles visuelles par étage + le système volumétrique
-        BuildWaterGridsByFloor(rooms, mergedRoot);
+        // 5. Générer 1 WaterGrid par salle + lier le système volumétrique
         SetupVolumetricWater(rooms, doors);
-        
     }
 
     private bool IsDoorOnPlane(WaterDoor door, int thinAxis, float planePos, out float dU, out float dV,
@@ -220,6 +198,9 @@ public class SubmarineBuilderManager : MonoBehaviour
     {
         dU = dV = halfU = halfV = 0f;
         if (door == null) return false;
+
+        // Recalcule IsSas et la taille depuis le Visual AVANT de tester IsSas
+        Vector2 halfOpen = door.GetOpeningSize() * 0.5f;
 
         // Un sas (porte horizontale) ne découpe que les sols/plafonds (thinAxis == 1)
         // Une porte verticale ne découpe que les murs (thinAxis != 1)
@@ -231,8 +212,6 @@ public class SubmarineBuilderManager : MonoBehaviour
         if (Mathf.Abs(doorPlanePos - planePos) > planeTolerance + wallThickness)
             return false;
 
-        Vector2 halfOpen = door.GetOpeningSize() * 0.5f;
-
         if (thinAxis == 0) // Mur gauche/droite (X)
         {
             dU = doorLocal.y;
@@ -240,7 +219,7 @@ public class SubmarineBuilderManager : MonoBehaviour
             halfU = halfOpen.y;
             halfV = halfOpen.x;
         }
-        else if (thinAxis == 1) // Sol/Plafond (Y) -> Porte horizontale
+        else if (thinAxis == 1) // Sol/Plafond (Y) -> Sas horizontal
         {
             dU = doorLocal.x;
             dV = doorLocal.z;
@@ -257,7 +236,7 @@ public class SubmarineBuilderManager : MonoBehaviour
 
         return true;
     }
-
+    
     private void CreateSegment(Transform parent, Vector3 localPos, Vector3 size, bool isShared, RoomFace refFace)
     {
         string prefix = isShared
@@ -309,46 +288,9 @@ public class SubmarineBuilderManager : MonoBehaviour
             gap.roomA = FindRoomWaterAt(go.transform.position + worldOffset, allWaterRooms);
             gap.roomB = FindRoomWaterAt(go.transform.position - worldOffset, allWaterRooms);
 
-            if (gap.roomA != null) gap.visualGridA = GetWaterGridAtWorldPos(gap.roomA.transform.position);
-            if (gap.roomB != null) gap.visualGridB = GetWaterGridAtWorldPos(gap.roomB.transform.position);
-
             hull.internalGap = gap;
         }
-        else if (refFace.breachPrefab != null)
-        {
-            GameObject jetGO = Instantiate(refFace.breachPrefab, go.transform);
 
-            Vector3 localRoom = go.transform.InverseTransformPoint(refFace.room.transform.position);
-            Vector3 half = size * 0.5f;
-            float margin = 0.05f;
-
-            Vector3 localPosOnInnerFace = Vector3.zero;
-            Vector3 localNormal = Vector3.forward;
-
-            // Détecte l'axe fin (X, Y ou Z) et se place exactement sur la face tournée vers la salle
-            if (size.x <= size.y && size.x <= size.z)
-            {
-                float sign = Mathf.Sign(localRoom.x);
-                localPosOnInnerFace.x = sign * (half.x + margin);
-                localNormal = Vector3.right * sign;
-            }
-            else if (size.y <= size.x && size.y <= size.z)
-            {
-                float sign = Mathf.Sign(localRoom.y);
-                localPosOnInnerFace.y = sign * (half.y + margin);
-                localNormal = Vector3.up * sign;
-            }
-            else
-            {
-                float sign = Mathf.Sign(localRoom.z);
-                localPosOnInnerFace.z = sign * (half.z + margin);
-                localNormal = Vector3.forward * sign;
-            }
-
-            jetGO.transform.localPosition = localPosOnInnerFace;
-            jetGO.transform.localRotation = Quaternion.LookRotation(localNormal);
-        }
-        
         if (refFace.room.generateVisuals)
         {
             GameObject cube = GameObject.CreatePrimitive(PrimitiveType.Cube);
@@ -371,15 +313,13 @@ public class SubmarineBuilderManager : MonoBehaviour
         }
     }
 
-    private void AddFace(List<RoomFace> list, SubmarineRoomBuilder room, SubmarineRoomBuilder.WallType type,
+    private void AddFace(List<RoomFace> list, SubmarineRoomBuilder room,
         int thinAxis, float planePos, Vector2 minUV, Vector2 maxUV, bool isFloorOrCeiling, bool isRoof, Material mat)
     {
-        if (type == SubmarineRoomBuilder.WallType.None) return;
 
         list.Add(new RoomFace
         {
             room = room,
-            type = type,
             thinAxis = thinAxis,
             planePos = planePos,
             minUV = minUV,
@@ -497,195 +437,66 @@ public class SubmarineBuilderManager : MonoBehaviour
         {
             DestroyImmediate(mergedRoot.gameObject);
         }
-
-        // Supprime toutes les grilles d'eau auto-générées
-        for (int i = transform.childCount - 1; i >= 0; i--)
-        {
-            Transform child = transform.GetChild(i);
-            if (child.name.StartsWith("WaterGrid_Floor_"))
-            {
-                DestroyImmediate(child.gameObject);
-            }
-        }
-
-        waterGrid = null;
     }
 
     public SubmarineWaterGrid GetWaterGridAtWorldPos(Vector3 worldPos)
     {
-        var grids = GetComponentsInChildren<SubmarineWaterGrid>();
-        foreach (var grid in grids)
+        var waterRooms = GetComponentsInChildren<SubmarineRoomWater>();
+        foreach (var rw in waterRooms)
         {
-            if (grid.ContainsWorldPos(worldPos))
-                return grid;
+            Vector3 local = rw.transform.InverseTransformPoint(worldPos);
+            Vector3 half = rw.roomSize * 0.5f;
+            if (Mathf.Abs(local.x) <= half.x + 0.05f &&
+                Mathf.Abs(local.y) <= half.y + 0.05f &&
+                Mathf.Abs(local.z) <= half.z + 0.05f)
+            {
+                return rw.visualGrid;
+            }
         }
 
-        return grids.Length > 0 ? grids[0] : null;
+        return null;
     }
 
-    private void BuildWaterGridsByFloor(SubmarineRoomBuilder[] rooms, Transform mergedRoot)
+    private void SetupVolumetricWater(SubmarineRoomBuilder[] rooms, WaterDoor[] doors)
     {
-        // Supprime les anciennes grilles auto-générées
-        for (int i = transform.childCount - 1; i >= 0; i--)
+        List<SubmarineRoomWater> waterRooms = new List<SubmarineRoomWater>();
+
+        foreach (var rb in rooms)
         {
-            Transform child = transform.GetChild(i);
-            if (child.name.StartsWith("WaterGrid_Floor_"))
-                DestroyImmediate(child.gameObject);
-        }
+            // 1. Recréer la grille locale de CETTE salle
+            Transform oldGrid = rb.transform.Find("WaterGrid");
+            if (oldGrid != null) DestroyImmediate(oldGrid.gameObject);
 
-        if (rooms == null || rooms.Length == 0) return;
-
-        // 1. Regrouper les salles par hauteur de sol (étages)
-        var floorGroups = new List<List<SubmarineRoomBuilder>>();
-        foreach (var room in rooms)
-        {
-            Vector3 localCenter = transform.InverseTransformPoint(room.transform.position);
-            float roomFloorY = localCenter.y - room.roomSize.y * 0.5f;
-
-            List<SubmarineRoomBuilder> matchingGroup = null;
-            foreach (var group in floorGroups)
-            {
-                Vector3 refCenter = transform.InverseTransformPoint(group[0].transform.position);
-                float refFloorY = refCenter.y - group[0].roomSize.y * 0.5f;
-
-                if (Mathf.Abs(roomFloorY - refFloorY) <= floorTolerance)
-                {
-                    matchingGroup = group;
-                    break;
-                }
-            }
-
-            if (matchingGroup == null)
-            {
-                matchingGroup = new List<SubmarineRoomBuilder>();
-                floorGroups.Add(matchingGroup);
-            }
-
-            matchingGroup.Add(room);
-        }
-
-        // Trier les étages du plus bas au plus haut
-        floorGroups = floorGroups.OrderBy(g =>
-        {
-            Vector3 c = transform.InverseTransformPoint(g[0].transform.position);
-            return c.y - g[0].roomSize.y * 0.5f;
-        }).ToList();
-
-        // 2. Créer un GameObject WaterGrid pour chaque étage
-        List<SubmarineWaterGrid> createdGrids = new List<SubmarineWaterGrid>();
-
-        for (int i = 0; i < floorGroups.Count; i++)
-        {
-            var group = floorGroups[i];
-            float minY = float.MaxValue;
-            float maxY = float.MinValue;
-
-            foreach (var room in group)
-            {
-                Vector3 c = transform.InverseTransformPoint(room.transform.position);
-                float halfY = room.roomSize.y * 0.5f;
-                minY = Mathf.Min(minY, c.y - halfY);
-                maxY = Mathf.Max(maxY, c.y + halfY);
-            }
-
-            GameObject gridGO = new GameObject($"WaterGrid_Floor_{i}");
-            gridGO.transform.SetParent(transform, false);
+            GameObject gridGO = new GameObject("WaterGrid");
+            gridGO.transform.SetParent(rb.transform, false);
             gridGO.transform.localPosition = Vector3.zero;
             gridGO.transform.localRotation = Quaternion.identity;
 
             var mr = gridGO.AddComponent<MeshRenderer>();
-            if (waterMaterial != null)
-                mr.sharedMaterial = waterMaterial;
-
+            if (waterMaterial != null) mr.sharedMaterial = waterMaterial;
             gridGO.AddComponent<MeshFilter>();
+
             var grid = gridGO.AddComponent<SubmarineWaterGrid>();
+            grid.InitializeForRoom(rb.roomSize, waterCellSize, wallThickness * 0.5f + 0.02f);
 
-            grid.cellSize = waterCellSize;
-            grid.floorMinY = minY;
-            grid.floorMaxY = maxY;
-            grid.mergedStructure = mergedRoot;
-            grid.autoFitToStructure = false;
-
-            // Calcule les bornes X/Z uniquement à partir des salles de cet étage
-            Bounds floorBounds = new Bounds();
-            bool hasBounds = false;
-            foreach (var room in group)
-            {
-                Vector3 c = transform.InverseTransformPoint(room.transform.position);
-                Vector3 half = room.roomSize * 0.5f;
-                if (!hasBounds)
-                {
-                    floorBounds = new Bounds(c, Vector3.zero);
-                    hasBounds = true;
-                }
-
-                floorBounds.Encapsulate(c - half);
-                floorBounds.Encapsulate(c + half);
-            }
-
-            float pad = waterCellSize;
-            float floorTopY = minY + wallThickness * 0.5f + 0.02f;
-            float ceilingBottomY = maxY - wallThickness * 0.5f - 0.02f;
-
-            float minX = Mathf.Floor((floorBounds.min.x - pad) / waterCellSize) * waterCellSize;
-            float minZ = Mathf.Floor((floorBounds.min.z - pad) / waterCellSize) * waterCellSize;
-            float maxX = Mathf.Ceil((floorBounds.max.x + pad) / waterCellSize) * waterCellSize;
-            float maxZ = Mathf.Ceil((floorBounds.max.z + pad) / waterCellSize) * waterCellSize;
-
-            grid.floorMinY = floorTopY;
-            grid.floorMaxY = ceilingBottomY;
-            grid.originLocal = new Vector3(minX, floorTopY, minZ);
-            grid.width = Mathf.Max(1, Mathf.RoundToInt((maxX - minX) / waterCellSize));
-            grid.depth = Mathf.Max(1, Mathf.RoundToInt((maxZ - minZ) / waterCellSize));
-
-            grid.BakeWallsFromStructure();
-            createdGrids.Add(grid);
-        }
-
-        // 3. Lier automatiquement lowerGrid et upperGrid entre chaque étage consécutif
-        for (int i = 0; i < createdGrids.Count; i++)
-        {
-            createdGrids[i].lowerGrid = (i > 0) ? createdGrids[i - 1] : null;
-            createdGrids[i].upperGrid = (i < createdGrids.Count - 1) ? createdGrids[i + 1] : null;
-
-#if UNITY_EDITOR
-            UnityEditor.EditorUtility.SetDirty(createdGrids[i]);
-#endif
-        }
-
-        // Assigne aussi la grille du bas par défaut sur le manager si vide
-        if (createdGrids.Count > 0 && waterGrid == null)
-            waterGrid = createdGrids[0];
-
-        Debug.Log($"[SubmarineBuilder] {floorGroups.Count} WaterGrid(s) généré(s) et lié(s) automatiquement.");
-    }
-    
-
-    private void SetupVolumetricWater(SubmarineRoomBuilder[] rooms, WaterDoor[] doors)
-    {
-        // 1. Configurer un SubmarineRoomWater sur chaque salle
-        List<SubmarineRoomWater> waterRooms = new List<SubmarineRoomWater>();
-        foreach (var rb in rooms)
-        {
+            // 2. Relier SubmarineRoomWater à la grille de sa salle
             var rw = rb.GetComponent<SubmarineRoomWater>();
             if (rw == null) rw = rb.gameObject.AddComponent<SubmarineRoomWater>();
-
             rw.roomSize = rb.roomSize;
 
-            // Supprime l'ancien Quad plat s'il existe (on utilise les grilles)
             Transform oldSurf = rb.transform.Find("WaterSurface");
-            if (oldSurf != null)
-                DestroyImmediate(oldSurf.gameObject);
+            if (oldSurf != null) DestroyImmediate(oldSurf.gameObject);
 
-            rw.visualGrid = GetWaterGridAtWorldPos(rb.transform.position);
+            rw.visualGrid = grid;
             waterRooms.Add(rw);
 
 #if UNITY_EDITOR
             UnityEditor.EditorUtility.SetDirty(rw);
+            UnityEditor.EditorUtility.SetDirty(grid);
 #endif
         }
 
-        // 2. Lier automatiquement toutes les portes (verticales et horizontales)
+        // 3. Lier les portes (verticales et horizontales)
         foreach (var door in doors)
         {
             var gap = door.GetComponent<WaterGap>();
@@ -705,14 +516,14 @@ public class SubmarineBuilderManager : MonoBehaviour
                 gap.roomB = FindRoomWaterAt(door.transform.position - offset, waterRooms);
             }
 
-            if (gap.roomA != null) gap.visualGridA = GetWaterGridAtWorldPos(gap.roomA.transform.position);
-            if (gap.roomB != null) gap.visualGridB = GetWaterGridAtWorldPos(gap.roomB.transform.position);
+            gap.visualGridA = gap.roomA != null ? gap.roomA.visualGrid : null;
+            gap.visualGridB = gap.roomB != null ? gap.roomB.visualGrid : null;
 
 #if UNITY_EDITOR
             UnityEditor.EditorUtility.SetDirty(gap);
 #endif
         }
-        
+
         // 4. Lier les WaterGap des cloisons internes (SharedWall / SharedFloor)
         var internalHulls = GetComponentsInChildren<SubmarineHull>();
         foreach (var h in internalHulls)
@@ -722,22 +533,23 @@ public class SubmarineBuilderManager : MonoBehaviour
 
             Vector3 localNormal = (gap.gapType == WaterGap.GapType.VerticalHatch)
                 ? Vector3.up
-                : (h.GetComponent<BoxCollider>().size.x < h.GetComponent<BoxCollider>().size.z ? Vector3.right : Vector3.forward);
+                : (h.GetComponent<BoxCollider>().size.x < h.GetComponent<BoxCollider>().size.z
+                    ? Vector3.right
+                    : Vector3.forward);
 
             Vector3 worldOffset = h.transform.parent.TransformDirection(localNormal) * (wallThickness + 0.5f);
             gap.roomA = FindRoomWaterAt(h.transform.position + worldOffset, waterRooms);
             gap.roomB = FindRoomWaterAt(h.transform.position - worldOffset, waterRooms);
 
-            if (gap.roomA != null) gap.visualGridA = GetWaterGridAtWorldPos(gap.roomA.transform.position);
-            if (gap.roomB != null) gap.visualGridB = GetWaterGridAtWorldPos(gap.roomB.transform.position);
+            gap.visualGridA = gap.roomA != null ? gap.roomA.visualGrid : null;
+            gap.visualGridB = gap.roomB != null ? gap.roomB.visualGrid : null;
 
 #if UNITY_EDITOR
             UnityEditor.EditorUtility.SetDirty(gap);
 #endif
         }
 
-        Debug.Log(
-            $"[SubmarineBuilder] Eau volumétrique configurée : {waterRooms.Count} salles, {doors.Length} portes");
+        Debug.Log($"[SubmarineBuilder] Eau par salle configurée : {waterRooms.Count} grilles, {doors.Length} portes.");
     }
 
     private SubmarineRoomWater FindRoomWaterAt(Vector3 worldPos, List<SubmarineRoomWater> waterRooms)
@@ -756,7 +568,7 @@ public class SubmarineBuilderManager : MonoBehaviour
 
         return null;
     }
-    
+
     // Insère des coupes intermédiaires régulières pour qu'aucun segment ne dépasse maxSize.
     private List<float> SubdivideCuts(List<float> sortedCuts, float maxSize)
     {
@@ -769,14 +581,13 @@ public class SubmarineBuilderManager : MonoBehaviour
         {
             float a = sortedCuts[i];
             float b = sortedCuts[i + 1];
+            float span = b - a;
 
-            // Coupe à chaque multiple exact de waterCellSize entre a et b
-            float current = Mathf.Floor(a / step) * step + step;
-            while (current < b - 0.001f)
+            // Découpe le segment [a, b] en morceaux égaux proches de waterCellSize
+            int count = Mathf.Max(1, Mathf.RoundToInt(span / step));
+            for (int k = 1; k < count; k++)
             {
-                if (current > result[result.Count - 1] + 0.001f)
-                    result.Add(current);
-                current += step;
+                result.Add(Mathf.Lerp(a, b, (float)k / count));
             }
 
             if (b > result[result.Count - 1] + 0.001f)
@@ -786,6 +597,7 @@ public class SubmarineBuilderManager : MonoBehaviour
         return result;
     }
     
+
     public void ToggleRightWalls()
     {
         hideRightWalls = !hideRightWalls;
@@ -822,39 +634,14 @@ public class SubmarineBuilderManager : MonoBehaviour
             }
         }
     }
-    
+
     private void OnValidate()
     {
         ApplyRightWallsVisibility();
-  
-    }
-    
-    private void SnapRoomsToWaterGrid(SubmarineRoomBuilder[] rooms)
-    {
-        foreach (var room in rooms)
+
+        foreach (var room in GetComponentsInChildren<SubmarineRoomBuilder>())
         {
-            // Force chaque dimension de la salle à être un multiple exact de waterCellSize
-            room.roomSize = new Vector3(
-                Mathf.Max(waterCellSize, Snap(room.roomSize.x)),
-                Mathf.Max(waterCellSize, Snap(room.roomSize.y)),
-                Mathf.Max(waterCellSize, Snap(room.roomSize.z))
-            );
-
-            Vector3 localPos = transform.InverseTransformPoint(room.transform.position);
-            Vector3 half = room.roomSize * 0.5f;
-
-            Vector3 snappedMin = new Vector3(
-                Snap(localPos.x - half.x),
-                Snap(localPos.y - half.y),
-                Snap(localPos.z - half.z)
-            );
-
-            room.transform.position = transform.TransformPoint(snappedMin + half);
-
-#if UNITY_EDITOR
-            UnityEditor.EditorUtility.SetDirty(room);
-            UnityEditor.EditorUtility.SetDirty(room.transform);
-#endif
+            room.AlignDoorsToGrid(false);
         }
     }
 }
