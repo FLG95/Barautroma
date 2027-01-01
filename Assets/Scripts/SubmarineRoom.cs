@@ -21,17 +21,11 @@ public class SubmarineRoom : MonoBehaviour
     public List<SubmarineHull> hullSegments = new List<SubmarineHull>();
 
     private SubmarineNavigation _sub;
-    private SubmarineWaterGrid _submarineWaterGrid;
 
     private void Awake()
     {
         if (roomWater == null)
             roomWater = GetComponent<SubmarineRoomWater>();
-
-        if (roomWater != null && roomWater.visualGrid != null)
-            _submarineWaterGrid = roomWater.visualGrid.GetComponent<SubmarineWaterGrid>();
-        else
-            _submarineWaterGrid = GetComponentInChildren<SubmarineWaterGrid>();
 
         _sub = GetComponentInParent<SubmarineNavigation>();
     }
@@ -41,30 +35,16 @@ public class SubmarineRoom : MonoBehaviour
         if (roomWater == null) return;
 
         float dt = Time.fixedDeltaTime;
-        float depth = Mathf.Max(0f, -transform.position.y);
 
-        // 1. Apport global des brèches dans roomWater (pour floodLevel / UI / flottabilité)
-        //    L'injection visuelle/3D est désormais gérée uniquement par SubmarineHull -> SubmarineWater3DLogic
-        foreach (var hull in hullSegments)
-        {
-            if (hull == null || !hull.IsLeaking) continue;
-
-            float inflow = hull.GetEffectiveLeakRate(depth, roomWater.FloodRatio) * dt;
-            roomWater.AddWater(inflow);
-        }
+        // 1. Plus besoin de roomWater.AddWater(inflow) ici :
+        //    SubmarineHull.FixedUpdate() injecte déjà l'eau directement dans la grille,
+        //    et SubmarineRoomWater.FloodRatio lit déjà le volume total de la grille.
 
         // 2. Eau manuelle (debug)
         if (isFlooding)
         {
             float manualInflow = manualFloodRate * dt;
             roomWater.AddWater(manualInflow);
-
-            if (_submarineWaterGrid != null)
-            {
-                float cellVol = Mathf.Max(0.01f, _submarineWaterGrid.cellSize * _submarineWaterGrid.cellSize * _submarineWaterGrid.cellSize);
-                _submarineWaterGrid.AddWaterVolumeAtWorldPos(transform.position, manualInflow);
-                
-            }
         }
 
         // 3. Synchronise la pompe avec SubmarineRoomWater

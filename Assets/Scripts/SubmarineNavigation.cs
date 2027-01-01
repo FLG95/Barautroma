@@ -142,16 +142,7 @@ public class SubmarineNavigation : MonoBehaviour
         trajectoryLine.SetPosition(1, lineEnd);
     }
 
-    public Vector3 GetCurrentVelocity()
-    {
-        return _rb.linearVelocity;
-    }
-
-    public float GetCurrentTurnVelocity()
-    {
-        return _rb.angularVelocity.y * Mathf.Rad2Deg;
-    }
-
+    
     public Transform GetSubTransform()
     {
         return transform;

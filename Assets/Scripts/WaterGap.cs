@@ -13,7 +13,7 @@ public class WaterGap : MonoBehaviour
     public SubmarineRoomWater roomB; // Pour VerticalHatch : la salle du BAS
 
     [Header("Ouverture")] [Range(0f, 1f)] public float openRatio = 0f;
-    public float flowSpeed = 8f;
+    public float flowSpeed = 12f;
     public float doorTopOffset = 0.05f; // Ajuste finement si l'eau est un poil trop basse/haute sous le cadre
     public SubmarineHull linkedHull; // Optionnel : si assigné, pilote openRatio automatiquement
     public int widthInCells = 0; // 0 = auto (1 pour une brèche, 2 pour une porte)
@@ -27,7 +27,8 @@ public class WaterGap : MonoBehaviour
     private SubmarineWaterGrid GridB => visualGridB != null ? visualGridB : (roomB != null ? roomB.Grid : null);
 
     private BoxCollider _col;
-
+    private bool _wasOpen = false;
+    
     private void Start()
     {
         if (roomA != null && !roomA.connectedGaps.Contains(this))
@@ -46,7 +47,11 @@ public class WaterGap : MonoBehaviour
         if (linkedHull != null)
             openRatio = linkedHull.IsPassable ? 1f : 0f;
 
+        
         if (openRatio <= 0.001f) return;
+        
+        bool justOpened = !_wasOpen;
+        _wasOpen = true;
 
         float dt = Time.fixedDeltaTime;
 
@@ -73,9 +78,16 @@ public class WaterGap : MonoBehaviour
 
             foreach (float offset in offsets)
             {
+                Vector3 samplePos = doorPos + dirInto * inset + side * offset;
+
+                // À l'instant exact où le mur casse : remplit immédiatement la cellule à hauteur de la brèche
+                // pour éviter tout creux brutal d'aspiration dans la salle.
+                if (justOpened)
+                    insideGrid.FillColumnUpToWorldY(samplePos, doorMaxY);
+
                 SubmarineWaterGrid.TransferFromOcean(
                     insideGrid,
-                    doorPos + dirInto * inset + side * offset,
+                    samplePos,
                     flowSpeed * openRatio,
                     doorMinY,
                     doorMaxY,
@@ -158,10 +170,14 @@ public class WaterGap : MonoBehaviour
             int steps = Mathf.Max(0, Mathf.FloorToInt(halfWidth / vCell));
             int blendCells = insideGrid.visualSubdivision;
 
+            // Facteur en cloche le long de la largeur de la brèche (1 au centre, plus doux sur les bords)
             for (int k = -steps; k <= steps; k++)
             {
                 Vector3 p = doorPos + side * (k * vCell);
-                SubmarineWaterGrid.WeldBoundaryToOcean(insideGrid, p, dirInto, doorMaxY, blendCells);
+                float edgeT = steps > 0 ? Mathf.Abs(k) / (float)steps : 0f;
+                float lateralWeight = 1f - (edgeT * edgeT); // 1 au centre, décroît en douceur vers les bords
+
+                SubmarineWaterGrid.WeldBoundaryToOcean(insideGrid, p, dirInto, doorMaxY, blendCells, lateralWeight);
             }
 
             insideGrid.RebuildMesh();

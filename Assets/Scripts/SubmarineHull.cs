@@ -9,7 +9,7 @@ public class SubmarineHull : MonoBehaviour
     [Range(0f, 1f)] public float integrity = 1f; // 1 = intacte, 0 = détruite
     [Range(0f, 1f)] public float passableThreshold = 0.01f; // En dessous de 1%, on peut passer à travers
     public float minImpactSpeed = 15f;
-    public float maxLeakRate = 50f; // m³/s quand integrity == 0
+    public float maxLeakRate = 10f; // m³/s quand integrity == 0
 
     [Header("Visuel d'intégrité")]
     public MeshRenderer hullRenderer;
@@ -30,13 +30,10 @@ public class SubmarineHull : MonoBehaviour
     public float BreachRatio => isExterior ? Mathf.Clamp01(1f - integrity) : 0f;
     
     private MaterialPropertyBlock _mpb;
-    private float _baseEmissionRate;
-    private float _baseStartSpeed;
     
     public bool IsPassable => integrity < passableThreshold;
     
     private BoxCollider _col;
-    private bool _wasPassable = false;
     private SubmarineWaterGrid _submarineWaterGrid;
     
     private void Awake()
@@ -67,27 +64,23 @@ public class SubmarineHull : MonoBehaviour
     {
         if (!IsLeaking || _submarineWaterGrid == null) return;
 
-        Vector3 pos = transform.position;
-        float damageRatio = BreachRatio; // 0.01 à 99% -> 1.0 à 0%
-
-        float floorWorldY = _submarineWaterGrid.transform.TransformPoint(_submarineWaterGrid.originLocal).y;
-        float maxY = _col != null ? _col.bounds.max.y : pos.y;
-        
-        // 1. Hauteur cible : au sol à 99%, exactement au haut de la brèche à 0%
-        float targetY = Mathf.Lerp(floorWorldY, maxY, damageRatio);
-        _submarineWaterGrid.FillColumnUpToWorldY(pos, targetY);
-
-        // 2. Débit d'inondation proportionnel aux dégâts (courbe carrée douce : 99% -> quasi nul, 50% -> 25%, 0% -> 100%)
-        float flowCurve = damageRatio * damageRatio;
-        float depth = Mathf.Max(0f, -pos.y);
+        float damageRatio = BreachRatio;
+        float depth = Mathf.Max(0f, -transform.position.y);
         float depthFactor = Mathf.Clamp(1f + depth / 100f, 1f, 4f);
-        float floodRatio = room != null ? room.floodLevel : 0f;
-        float pressureDiff = Mathf.Lerp(1f, 0.35f, floodRatio);
+        float flowSpeed = maxLeakRate * (damageRatio * damageRatio) * depthFactor;
 
-        float leakRate = maxLeakRate * flowCurve * depthFactor * pressureDiff;
-        float addedVol = leakRate * Time.fixedDeltaTime;
-        _submarineWaterGrid.AddWaterVolumeAtWorldPos(pos, addedVol);
-        
+        float minWorldY = _col != null ? _col.bounds.min.y : transform.position.y - 0.5f;
+        float maxWorldY = _col != null ? _col.bounds.max.y : transform.position.y + 0.5f;
+
+        // Utilise la même logique physique que les portes, au lieu de forcer waterHeight + AddWaterVolume
+        SubmarineWaterGrid.TransferFromOcean(
+            _submarineWaterGrid,
+            transform.position,
+            flowSpeed,
+            minWorldY,
+            maxWorldY,
+            Time.fixedDeltaTime
+        );
     }
     
     private void OnDestroy()
@@ -112,18 +105,7 @@ public class SubmarineHull : MonoBehaviour
         integrity = Mathf.Clamp01(integrity + repairSpeedNormalized);
         UpdateVisuals();
     }
-
-    /// Calcule le débit d'eau entrant en m³/s selon les dégâts, la profondeur et le niveau interne.
-    public float GetEffectiveLeakRate(float depthMeters, float roomFloodRatio)
-    {
-        if (!IsLeaking) return 0f;
-
-        float sizeFactor = BreachRatio;
-        float depthFactor = Mathf.Clamp(1f + depthMeters / 100f, 1f, 4f);
-        float pressureDiff = Mathf.Lerp(1f, 0.35f, roomFloodRatio);
-
-        return maxLeakRate * sizeFactor * depthFactor * pressureDiff;
-    }
+    
 
     private void UpdateVisuals()
     {
@@ -140,14 +122,7 @@ public class SubmarineHull : MonoBehaviour
         {
             _col.isTrigger = isPassableNow;
         }
-
-        // Dès que le mur passe sous 30% (ou repasse au-dessus après réparation),
-        // on met à jour la grille d'eau exactement comme une porte qui s'ouvre/se ferme
-        if (isPassableNow != _wasPassable)
-        {
-            _wasPassable = isPassableNow;
-        }
-
+        
         // 6. Visuel : applique le matériau Fog quand c'est une brèche, sinon remet le matériau d'origine
         if (hullRenderer != null)
         {

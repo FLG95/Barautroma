@@ -5,14 +5,15 @@ public class SubmarineWaterGrid : MonoBehaviour
 {
     [Header("Grille 2D (auto-configurée par la salle)")]
     public int width = 8;
+
     public int depth = 8;
     public float cellSize = 0.75f;
     public Vector3 originLocal;
     public float maxWaterHeight = 2.8f;
 
     [Header("Physique (Pipe Model)")] public float gravity = 9.81f;
-    [Range(0.9f, 0.999f)] public float damping = 0.985f; // Amortissement des vagues
-    public float pipeFactor = 6f; // Vitesse de propagation
+    [Range(0.5f, 0.999f)] public float damping = 0.95f; // Amortissement des vagues
+    public float pipeFactor = 3.5f; // Vitesse de propagation
 
     [Header("Données")] public float[] waterHeight; // Hauteur d'eau en mètres par colonne
     public bool[] isSolid;
@@ -23,9 +24,10 @@ public class SubmarineWaterGrid : MonoBehaviour
     [Header("Debug Visuel")] public bool drawPhysicsGrid = true;
     public bool drawVisualGrid = true;
     public bool drawWaterHeights = true;
-    
+
     [Header("Marges verticales (sol / plafond)")]
     public float floorOffsetY = 0f;
+
     public float ceilingOffsetY = 0f;
 
     // Flux sortants (+X, -X, +Z, -Z)
@@ -47,8 +49,9 @@ public class SubmarineWaterGrid : MonoBehaviour
 
     public float CellArea => Mathf.Max(0.01f, cellSize * cellSize);
 
-    
-    public void InitializeForRoom(Vector3 roomSize, float targetCellSize, float customFloorOffset = -1f, float customCeilingOffset = -1f)
+
+    public void InitializeForRoom(Vector3 roomSize, float targetCellSize, float customFloorOffset = -1f,
+        float customCeilingOffset = -1f)
     {
         cellSize = Mathf.Max(0.2f, targetCellSize);
         width = Mathf.Max(1, Mathf.RoundToInt(roomSize.x / cellSize));
@@ -108,8 +111,17 @@ public class SubmarineWaterGrid : MonoBehaviour
         EnsureArrays();
         if (waterHeight.Length == 0) return;
 
+        // Uniquement la simulation physique (fréquence fixe)
         SimulateStep(Time.fixedDeltaTime);
-        UpdateMeshVertices();
+    }
+
+    private void Update()
+    {
+        EnsureArrays();
+        if (waterHeight.Length == 0) return;
+
+        // Le visuel est lissé et reconstruit à chaque frame d'affichage
+        UpdateMeshVertices(Time.deltaTime);
     }
 
     private void SimulateStep(float dt)
@@ -143,26 +155,39 @@ public class SubmarineWaterGrid : MonoBehaviour
             float effSlopeZ = slopeZ * slopeFactor;
 
             if (x + 1 < width && !isSolid[i + 1])
-                _fluxR[i] = Mathf.Max(0f, _fluxR[i] * damping + ((h - waterHeight[i + 1]) + effSlopeX) * accel);
+            {
+                float diff = (h - waterHeight[i + 1]) + effSlopeX;
+                _fluxR[i] = diff > 0f ? Mathf.Max(0f, _fluxR[i] * damping + diff * accel) : 0f;
+            }
             else _fluxR[i] = 0f;
 
             if (x - 1 >= 0 && !isSolid[i - 1])
-                _fluxL[i] = Mathf.Max(0f, _fluxL[i] * damping + ((h - waterHeight[i - 1]) - effSlopeX) * accel);
+            {
+                float diff = (h - waterHeight[i - 1]) - effSlopeX;
+                _fluxL[i] = diff > 0f ? Mathf.Max(0f, _fluxL[i] * damping + diff * accel) : 0f;
+            }
             else _fluxL[i] = 0f;
 
             if (z + 1 < depth && !isSolid[i + width])
-                _fluxF[i] = Mathf.Max(0f, _fluxF[i] * damping + ((h - waterHeight[i + width]) + effSlopeZ) * accel);
+            {
+                float diff = (h - waterHeight[i + width]) + effSlopeZ;
+                _fluxF[i] = diff > 0f ? Mathf.Max(0f, _fluxF[i] * damping + diff * accel) : 0f;
+            }
             else _fluxF[i] = 0f;
 
             if (z - 1 >= 0 && !isSolid[i - width])
-                _fluxB[i] = Mathf.Max(0f, _fluxB[i] * damping + ((h - waterHeight[i - width]) - effSlopeZ) * accel);
+            {
+                float diff = (h - waterHeight[i - width]) - effSlopeZ;
+                _fluxB[i] = diff > 0f ? Mathf.Max(0f, _fluxB[i] * damping + diff * accel) : 0f;
+            }
             else _fluxB[i] = 0f;
 
             // Conservation stricte : impossible de vider plus d'eau que la cellule n'en contient
             float outSum = (_fluxR[i] + _fluxL[i] + _fluxF[i] + _fluxB[i]) * dt;
-            if (outSum > h)
+            float maxOut = h * 0.5f; // Ne jamais vider plus de 50% de la cellule en 1 tick
+            if (outSum > maxOut)
             {
-                float scale = h / outSum;
+                float scale = maxOut / outSum;
                 _fluxR[i] *= scale;
                 _fluxL[i] *= scale;
                 _fluxF[i] *= scale;
@@ -186,6 +211,8 @@ public class SubmarineWaterGrid : MonoBehaviour
             float outFlow = _fluxR[i] + _fluxL[i] + _fluxF[i] + _fluxB[i];
             waterHeight[i] = Mathf.Clamp(waterHeight[i] + (inFlow - outFlow) * dt, 0f, maxWaterHeight);
         }
+        
+        
     }
 
     // --- API publique (Source de vérité unique) ---
@@ -296,8 +323,8 @@ public class SubmarineWaterGrid : MonoBehaviour
         int iA = gridA.WorldToCellIndex(worldPosA);
         int iB = gridB.WorldToCellIndex(worldPosB);
         if (gridA.isSolid[iA] || gridB.isSolid[iB]) return;
-        
-        
+
+
         float worldYA = gridA.transform.TransformPoint(gridA.originLocal + new Vector3(0f, gridA.waterHeight[iA], 0f))
             .y;
         float worldYB = gridB.transform.TransformPoint(gridB.originLocal + new Vector3(0f, gridB.waterHeight[iB], 0f))
@@ -390,7 +417,7 @@ public class SubmarineWaterGrid : MonoBehaviour
 
     // --- Rendu Marching Squares + Normales lisses ---
 
-    private void UpdateMeshVertices()
+    private void UpdateMeshVertices(float dt)
     {
         int vWidth = width * visualSubdivision;
         int vDepth = depth * visualSubdivision;
@@ -408,9 +435,8 @@ public class SubmarineWaterGrid : MonoBehaviour
 
         if (_tempHeight == null || _tempHeight.Length != gridVertCount)
             _tempHeight = new float[gridVertCount];
-
-        float dt = Time.fixedDeltaTime;
-
+        
+        
         // 1. Échantillonnage bilinéaire + lissage temporel (c'est cette boucle qui manquait !)
         for (int vz = 0; vz <= vDepth; vz++)
         for (int vx = 0; vx <= vWidth; vx++)
@@ -658,8 +684,8 @@ public class SubmarineWaterGrid : MonoBehaviour
         ApplyBlendedSeam(gridA, worldPosA, dirIntoA, targetWorldYA, blendVisualCells);
         ApplyBlendedSeam(gridB, worldPosB, dirIntoB, targetWorldYB, blendVisualCells);
     }
-    
-    /// Transfère l'eau depuis un océan infini à hauteur `oceanWorldY` vers une cellule de la grille.
+
+    /// Transfère l'eau depuis un océan infini vers une cellule de la grille.
     public static void TransferFromOcean(
         SubmarineWaterGrid grid, Vector3 worldPos,
         float flowSpeed, float minWorldY, float maxWorldY, float dt)
@@ -667,30 +693,49 @@ public class SubmarineWaterGrid : MonoBehaviour
         int i = grid.WorldToCellIndex(worldPos);
         if (grid.isSolid[i]) return;
 
-        float worldY = grid.transform.TransformPoint(grid.originLocal + new Vector3(0f, grid.waterHeight[i], 0f)).y;
+        float h = grid.waterHeight[i];
+        if (h >= grid.maxWaterHeight) return;
 
-        // Hauteur effective au-dessus du bas de la brèche
-        float headCell = Mathf.Max(0f, worldY - minWorldY);
-        float headOcean = Mathf.Max(0f, maxWorldY - minWorldY);
+        // 1. Hauteur locale correspondant à maxWorldY (haut de la brèche)
+        float oceanLocalH = grid.transform.InverseTransformPoint(
+            new Vector3(worldPos.x, maxWorldY, worldPos.z)).y - grid.originLocal.y;
+        oceanLocalH = Mathf.Clamp(oceanLocalH, 0f, grid.maxWaterHeight);
 
-        float diffHead = headOcean - headCell;
-        if (diffHead <= 0.001f) return;
+        // 2. Débit entrant basé sur la différence de hauteur avec le haut de la brèche
+        float diff = oceanLocalH - h;
+        if (diff > 0.001f)
+        {
+            float transferH = (flowSpeed * diff * dt) / grid.CellArea;
+            h = Mathf.Min(oceanLocalH, h + transferH);
+        }
 
-        float transferH = Mathf.Min(diffHead * 0.5f, (flowSpeed * diffHead * dt) / grid.CellArea);
-        float transferVol = transferH * grid.CellArea;
-        float space = (grid.maxWaterHeight - grid.waterHeight[i]) * grid.CellArea;
-        float realVol = Mathf.Min(transferVol, space);
-
-        grid.waterHeight[i] += realVol / grid.CellArea;
+        grid.waterHeight[i] = Mathf.Clamp(h, 0f, grid.maxWaterHeight);
     }
-
+    
     /// Soude la bordure d'une grille vers l'océan (à hauteur maxWorldY) de façon stateless.
     public static void WeldBoundaryToOcean(
         SubmarineWaterGrid grid, Vector3 worldPos, Vector3 dirIntoGrid,
-        float maxWorldY, int blendVisualCells = 2)
+        float maxWorldY, int blendVisualCells = 2, float strength = 1f)
     {
         if (grid._cornerHeight == null || grid._verts == null) return;
-        ApplyBlendedSeam(grid, worldPos, dirIntoGrid, maxWorldY, blendVisualCells);
+        if (strength <= 0.001f) return;
+
+        int vWidth = grid.width * grid.visualSubdivision;
+        int vDepth = grid.depth * grid.visualSubdivision;
+        float vCell = grid.cellSize / grid.visualSubdivision;
+
+        Vector3 local = grid.transform.InverseTransformPoint(worldPos) - grid.originLocal;
+        int vx = Mathf.Clamp(Mathf.RoundToInt(local.x / vCell), 0, vWidth);
+        int vz = Mathf.Clamp(Mathf.RoundToInt(local.z / vCell), 0, vDepth);
+        int vi = vz * (vWidth + 1) + vx;
+
+        float baseH = (grid._tempHeight != null && vi < grid._tempHeight.Length)
+            ? grid._tempHeight[vi]
+            : grid._cornerHeight[vi];
+        float baseWorldY = grid.transform.TransformPoint(grid.originLocal + new Vector3(0f, baseH, 0f)).y;
+
+        float targetWorldY = Mathf.Lerp(baseWorldY, maxWorldY, Mathf.Clamp01(strength));
+        ApplyBlendedSeam(grid, worldPos, dirIntoGrid, targetWorldY, blendVisualCells);
     }
 
     private static void ApplyBlendedSeam(
@@ -754,17 +799,6 @@ public class SubmarineWaterGrid : MonoBehaviour
         float hx1 = Mathf.Lerp(h01, h11, tx);
         return Mathf.Lerp(hx0, hx1, tz);
     }
-
-    private static void SetVertexWorldY(SubmarineWaterGrid grid, int vi, Vector3 worldPos, float targetWorldY)
-    {
-        float localH = grid.transform.InverseTransformPoint(new Vector3(worldPos.x, targetWorldY, worldPos.z)).y
-                       - grid.originLocal.y;
-        float clampedH = Mathf.Clamp(localH, 0f, grid.maxWaterHeight);
-
-        grid._cornerHeight[vi] = clampedH;
-        grid._verts[vi].y = grid.originLocal.y + clampedH;
-    }
-
 
     private Vector3 InterpEdge(Vector3 p1, Vector3 p2, float h1, float h2, float iso, out float t)
     {
@@ -938,12 +972,12 @@ public class SubmarineWaterGrid : MonoBehaviour
                     }
                 }
             }
+
             // Enveloppe exacte de la zone d'eau (sol = originLocal.y, plafond = originLocal.y + maxWaterHeight)
             Gizmos.color = new Color(0f, 1f, 0.5f, 0.6f);
             Vector3 boundsSize = new Vector3(width * cellSize, maxWaterHeight, depth * cellSize);
             Vector3 boundsCenter = originLocal + boundsSize * 0.5f;
             Gizmos.DrawWireCube(boundsCenter, boundsSize);
         }
-        
     }
 }
