@@ -12,8 +12,8 @@ public class SubmarineWaterGrid : MonoBehaviour
     public float maxWaterHeight = 2.8f;
 
     [Header("Physique (Pipe Model)")] public float gravity = 9.81f;
-    [Range(0.5f, 0.999f)] public float damping = 0.95f; // Amortissement des vagues
-    public float pipeFactor = 3.5f; // Vitesse de propagation
+    [Range(0.5f, 0.999f)] public float damping = 0.90f; // Amortissement des vagues
+    public float pipeFactor = 6f; // Vitesse de propagation
 
     [Header("Données")] public float[] waterHeight; // Hauteur d'eau en mètres par colonne
     public bool[] isSolid;
@@ -30,9 +30,11 @@ public class SubmarineWaterGrid : MonoBehaviour
 
     public float ceilingOffsetY = 0f;
 
+    private const float SmoothSpeed = 12f;
+    
     // Flux sortants (+X, -X, +Z, -Z)
     private float[] _fluxR, _fluxL, _fluxF, _fluxB;
-
+    
     // --- Rendu Marching Squares ---
     private Mesh _mesh;
     private Vector3[] _verts;
@@ -44,7 +46,6 @@ public class SubmarineWaterGrid : MonoBehaviour
     private float[] _cornerHeight;
     private float[] _smoothCornerHeight;
     private Vector3[] _cornerNormals;
-    private const float SmoothSpeed = 12f;
     private float[] _tempHeight;
 
     public float CellArea => Mathf.Max(0.01f, cellSize * cellSize);
@@ -184,7 +185,7 @@ public class SubmarineWaterGrid : MonoBehaviour
 
             // Conservation stricte : impossible de vider plus d'eau que la cellule n'en contient
             float outSum = (_fluxR[i] + _fluxL[i] + _fluxF[i] + _fluxB[i]) * dt;
-            float maxOut = h * 0.5f; // Ne jamais vider plus de 50% de la cellule en 1 tick
+            float maxOut = h * 0.25f; // Ne jamais vider plus de 50% de la cellule en 1 tick
             if (outSum > maxOut)
             {
                 float scale = maxOut / outSum;
@@ -210,9 +211,11 @@ public class SubmarineWaterGrid : MonoBehaviour
 
             float outFlow = _fluxR[i] + _fluxL[i] + _fluxF[i] + _fluxB[i];
             waterHeight[i] = Mathf.Clamp(waterHeight[i] + (inFlow - outFlow) * dt, 0f, maxWaterHeight);
+            
+            float newH = Mathf.Clamp(waterHeight[i] + (inFlow - outFlow) * dt, 0f, maxWaterHeight);
+            // Élimine les micro-pellicules résiduelles (< 2 mm)
+            waterHeight[i] = newH < 0.002f ? 0f : newH;
         }
-        
-        
     }
 
     // --- API publique (Source de vérité unique) ---
@@ -258,25 +261,69 @@ public class SubmarineWaterGrid : MonoBehaviour
         int i = WorldToCellIndex(worldPos);
         if (isSolid[i]) return;
 
-        float addH = volumeM3 / CellArea;
-        waterHeight[i] = Mathf.Clamp(waterHeight[i] + addH, 0f, maxWaterHeight);
+        float spaceInCell = (maxWaterHeight - waterHeight[i]) * CellArea;
+        if (volumeM3 <= spaceInCell)
+        {
+            waterHeight[i] += volumeM3 / CellArea;
+        }
+        else
+        {
+            waterHeight[i] = maxWaterHeight;
+            float overflow = volumeM3 - spaceInCell;
+            if (overflow > 0f)
+                AddWaterVolumeDistributed(overflow);
+        }
+    }
+
+    /// Aspire l'eau uniquement à la position exacte de la pompe.
+    /// L'eau environnante coulera naturellement vers ce point grâce au Pipe Model.
+    public float RemoveWaterVolumeAtWorldPos(Vector3 worldPos, float volumeM3)
+    {
+        EnsureArrays();
+        if (volumeM3 <= 0f) return 0f;
+
+        int i = WorldToCellIndex(worldPos);
+        if (isSolid[i]) return 0f;
+
+        float h = waterHeight[i];
+        if (h <= 0.0001f) return 0f;
+
+        float availableVol = h * CellArea;
+        float removedVol = Mathf.Min(availableVol, volumeM3);
+        waterHeight[i] = Mathf.Max(0f, h - (removedVol / CellArea));
+
+        return removedVol;
     }
 
     public void AddWaterVolumeDistributed(float volumeM3)
     {
         EnsureArrays();
-        float remainingH = volumeM3 / CellArea;
-        int free = 0;
-        for (int i = 0; i < isSolid.Length; i++)
-            if (!isSolid[i] && waterHeight[i] < maxWaterHeight)
-                free++;
-        if (free == 0) return;
+        float remainingVol = volumeM3;
 
-        float perCell = remainingH / free;
-        for (int i = 0; i < waterHeight.Length; i++)
+        // Max 3 passes pour combler les cellules qui saturent pendant la distribution
+        for (int pass = 0; pass < 3 && remainingVol > 0.00001f; pass++)
         {
-            if (!isSolid[i])
-                waterHeight[i] = Mathf.Clamp(waterHeight[i] + perCell, 0f, maxWaterHeight);
+            int free = 0;
+            for (int i = 0; i < isSolid.Length; i++)
+                if (!isSolid[i] && waterHeight[i] < maxWaterHeight - 0.0001f)
+                    free++;
+
+            if (free == 0) return;
+
+            float perCellH = (remainingVol / CellArea) / free;
+            float usedVol = 0f;
+
+            for (int i = 0; i < waterHeight.Length; i++)
+            {
+                if (isSolid[i] || waterHeight[i] >= maxWaterHeight - 0.0001f) continue;
+
+                float spaceH = maxWaterHeight - waterHeight[i];
+                float addH = Mathf.Min(perCellH, spaceH);
+                waterHeight[i] += addH;
+                usedVol += addH * CellArea;
+            }
+
+            remainingVol -= usedVol;
         }
     }
 
@@ -318,54 +365,113 @@ public class SubmarineWaterGrid : MonoBehaviour
     public static void TransferBetweenCells(
         SubmarineWaterGrid gridA, Vector3 worldPosA,
         SubmarineWaterGrid gridB, Vector3 worldPosB,
-        float flowSpeed, float minWorldY, float maxWorldY, float dt)
+        float flowSpeed, float minWorldY, float maxWorldY, float dt,
+        bool pressurizedA = false, bool pressurizedB = false)
     {
         int iA = gridA.WorldToCellIndex(worldPosA);
         int iB = gridB.WorldToCellIndex(worldPosB);
         if (gridA.isSolid[iA] || gridB.isSolid[iB]) return;
 
+        float ratioA = gridA.GetTotalWaterVolume() / gridA.GetMaxVolume();
+        float ratioB = gridB.GetTotalWaterVolume() / gridB.GetMaxVolume();
 
-        float worldYA = gridA.transform.TransformPoint(gridA.originLocal + new Vector3(0f, gridA.waterHeight[iA], 0f))
-            .y;
-        float worldYB = gridB.transform.TransformPoint(gridB.originLocal + new Vector3(0f, gridB.waterHeight[iB], 0f))
-            .y;
+        // 0. PRESSION OCÉANIQUE : si une salle est reliée à l'océan et a un niveau plus haut que sa voisine,
+        // elle pousse sans se vider (même si la voisine est aussi marquée isPressurizedByOcean par le BFS).
+        if (pressurizedA && ratioA > ratioB && ratioB < 1f)
+        {
+            float spaceB = gridB.GetMaxVolume() - gridB.GetTotalWaterVolume();
+            if (spaceB > 0.0001f)
+            {
+                float volB = Mathf.Min(flowSpeed * dt, spaceB);
+                float cellSpaceB = (gridB.maxWaterHeight - gridB.waterHeight[iB]) * gridB.CellArea;
+                if (volB <= cellSpaceB)
+                    gridB.waterHeight[iB] += volB / gridB.CellArea;
+                else
+                {
+                    gridB.waterHeight[iB] = gridB.maxWaterHeight;
+                    float overflow = volB - cellSpaceB;
+                    if (overflow > 0f) gridB.AddWaterVolumeDistributed(overflow);
+                }
+            }
+            return;
+        }
 
-        // 1. Hauteur d'eau effective AU-DESSUS du bas de la brèche (jamais négative)
+        if (pressurizedB && ratioB > ratioA && ratioA < 1f)
+        {
+            float spaceA = gridA.GetMaxVolume() - gridA.GetTotalWaterVolume();
+            if (spaceA > 0.0001f)
+            {
+                float volA = Mathf.Min(flowSpeed * dt, spaceA);
+                float cellSpaceA = (gridA.maxWaterHeight - gridA.waterHeight[iA]) * gridA.CellArea;
+                if (volA <= cellSpaceA)
+                    gridA.waterHeight[iA] += volA / gridA.CellArea;
+                else
+                {
+                    gridA.waterHeight[iA] = gridA.maxWaterHeight;
+                    float overflow = volA - cellSpaceA;
+                    if (overflow > 0f) gridA.AddWaterVolumeDistributed(overflow);
+                }
+            }
+            return;
+        }
+
+        float worldYA = gridA.GetAverageWorldSurfaceY();
+        float worldYB = gridB.GetAverageWorldSurfaceY();
+
         float headA = Mathf.Max(0f, worldYA - minWorldY);
         float headB = Mathf.Max(0f, worldYB - minWorldY);
-        // Si aucun côté ne dépasse le bas de la brèche, rien ne passe
-        if (headA <= 0.001f && headB <= 0.001f)
-            return;
+        if (headA <= 0.001f && headB <= 0.001f) return;
 
-        // 2. La différence de pression se calcule UNIQUEMENT sur ce qui dépasse de la brèche
         float diffHead = headA - headB;
         if (Mathf.Abs(diffHead) <= 0.001f) return;
 
-        // 3. Débit proportionnel à diffHead, borné à l'excédent au-dessus de minWorldY
-        if (diffHead > 0f)
+        bool aToB = diffHead > 0f;
+        SubmarineWaterGrid src = aToB ? gridA : gridB;
+        SubmarineWaterGrid dst = aToB ? gridB : gridA;
+        int iSrc = aToB ? iA : iB;
+        int iDst = aToB ? iB : iA;
+        bool srcPressurized = aToB ? pressurizedA : pressurizedB;
+
+        float absDiff = Mathf.Abs(diffHead);
+        float dstSpace = dst.GetMaxVolume() - dst.GetTotalWaterVolume();
+        if (dstSpace <= 0.0001f) return;
+
+        float speedFactor = srcPressurized
+            ? 1f
+            : Mathf.Clamp(Mathf.Sqrt(absDiff), 0.25f, 1.5f);
+        float transferVol = Mathf.Min(flowSpeed * speedFactor * dt, dstSpace);
+
+        float realVol;
+        if (srcPressurized)
         {
-            float maxTransferH = diffHead * 0.5f;
-            float transferH = Mathf.Min(maxTransferH, headA, (flowSpeed * diffHead * dt) / gridA.CellArea);
-            float transferVol = transferH * gridA.CellArea;
-
-            float spaceB = (gridB.maxWaterHeight - gridB.waterHeight[iB]) * gridB.CellArea;
-            float realVol = Mathf.Min(transferVol, spaceB);
-
-            gridA.waterHeight[iA] -= realVol / gridA.CellArea;
-            gridB.waterHeight[iB] += realVol / gridB.CellArea;
+            realVol = transferVol;
         }
         else
         {
-            float absDiff = -diffHead;
-            float maxTransferH = absDiff * 0.5f;
-            float transferH = Mathf.Min(maxTransferH, headB, (flowSpeed * absDiff * dt) / gridB.CellArea);
-            float transferVol = transferH * gridB.CellArea;
+            float cellVolSrc = src.waterHeight[iSrc] * src.CellArea;
+            if (transferVol <= cellVolSrc)
+            {
+                src.waterHeight[iSrc] -= transferVol / src.CellArea;
+                realVol = transferVol;
+            }
+            else
+            {
+                src.waterHeight[iSrc] = 0f;
+                realVol = cellVolSrc + src.RemoveWaterVolume(transferVol - cellVolSrc);
+            }
+        }
 
-            float spaceA = (gridA.maxWaterHeight - gridA.waterHeight[iA]) * gridA.CellArea;
-            float realVol = Mathf.Min(transferVol, spaceA);
-
-            gridB.waterHeight[iB] -= realVol / gridB.CellArea;
-            gridA.waterHeight[iA] += realVol / gridA.CellArea;
+        float cellSpaceDst = (dst.maxWaterHeight - dst.waterHeight[iDst]) * dst.CellArea;
+        if (realVol <= cellSpaceDst)
+        {
+            dst.waterHeight[iDst] += realVol / dst.CellArea;
+        }
+        else
+        {
+            dst.waterHeight[iDst] = dst.maxWaterHeight;
+            float overflow = realVol - cellSpaceDst;
+            if (overflow > 0f)
+                dst.AddWaterVolumeDistributed(overflow);
         }
     }
 
@@ -375,46 +481,111 @@ public class SubmarineWaterGrid : MonoBehaviour
         SubmarineWaterGrid lowerGrid,
         Vector3 worldPos,
         float flowSpeed,
-        float dt)
+        float dt,
+        bool lowerPressurized = false,
+        bool upperPressurized = false)
     {
+        
         int iUp = upperGrid.WorldToCellIndex(worldPos);
         int iLow = lowerGrid.WorldToCellIndex(worldPos);
         if (upperGrid.isSolid[iUp] || lowerGrid.isSolid[iLow]) return;
 
         float hUp = upperGrid.waterHeight[iUp];
         float hLow = lowerGrid.waterHeight[iLow];
-        float maxLow = lowerGrid.maxWaterHeight;
-        float maxUp = upperGrid.maxWaterHeight;
+        float lowVol = lowerGrid.GetTotalWaterVolume();
+        float lowMax = lowerGrid.GetMaxVolume();
+        float lowRatio = lowVol / lowMax;
 
-        float areaUp = upperGrid.CellArea;
-        float areaLow = lowerGrid.CellArea;
+        float upVol = upperGrid.GetTotalWaterVolume();
+        float upMax = upperGrid.GetMaxVolume();
+        float upRatio = upVol / upMax;
 
-        // 1. DESCENTE (gravité) : si le haut a de l'eau et le bas a de la place
-        if (hUp > 0.0001f && hLow < maxLow - 0.001f)
+        // 0. PRESSION OCÉANIQUE (montée) :
+        // Uniquement si le bas est presque plein ET que le haut n'est pas déjà plein
+        // (sinon on laisse le Bloc 1 finir de remplir le bas jusqu'à 100 %)
+        if (lowerPressurized && lowRatio >= 0.99f && upRatio < 0.99f)
         {
-            float volUp = hUp * areaUp;
-            float spaceLow = (maxLow - hLow) * areaLow;
-            float transferVol = Mathf.Min(volUp, spaceLow, flowSpeed * dt);
-
-            upperGrid.waterHeight[iUp] -= transferVol / areaUp;
-            lowerGrid.waterHeight[iLow] += transferVol / areaLow;
-        }
-        // 2. MONTÉE (pression) : si le bas est plein au plafond et le haut a de la place
-        else if (hLow >= maxLow - 0.01f && hUp < maxUp - 0.001f)
-        {
-            float lowRatio = lowerGrid.GetTotalWaterVolume() / lowerGrid.GetMaxVolume();
-            if (lowRatio > 0.9f)
+        
+            float upSpace = upMax - upVol;
+            if (upSpace > 0.0001f)
             {
-                float volLow = hLow * areaLow;
-                float spaceUp = (maxUp - hUp) * areaUp;
-                float transferVol = Mathf.Min(volLow * 0.5f, spaceUp, flowSpeed * 0.5f * dt);
+                float transferVol = Mathf.Min(flowSpeed * dt, upSpace);
+                float cellSpaceUp = (upperGrid.maxWaterHeight - hUp) * upperGrid.CellArea;
+                if (transferVol <= cellSpaceUp)
+                    upperGrid.waterHeight[iUp] += transferVol / upperGrid.CellArea;
+                else
+                {
+                    upperGrid.waterHeight[iUp] = upperGrid.maxWaterHeight;
+                    float overflow = transferVol - cellSpaceUp;
+                    if (overflow > 0f) upperGrid.AddWaterVolumeDistributed(overflow);
+                }
+            }
+            return;
+        }
 
-                lowerGrid.waterHeight[iLow] -= transferVol / areaLow;
-                upperGrid.waterHeight[iUp] += transferVol / areaUp;
+        // 1. DESCENTE (gravité) : laisse l'eau tomber tant que le bas n'est pas plein
+        if (hUp > 0.0001f && lowRatio < 0.999f)
+        {
+            float volUp = hUp * upperGrid.CellArea;
+            float totalSpaceLow = lowMax - lowVol;
+            float gravityFlow = upperPressurized
+                ? flowSpeed
+                : flowSpeed * Mathf.Clamp(hUp * 4f, 0.25f, 2f);
+            float transferVol = upperPressurized
+                ? Mathf.Min(totalSpaceLow, gravityFlow * dt)
+                : Mathf.Min(volUp, totalSpaceLow, gravityFlow * dt);
+
+            if (!upperPressurized)
+            {
+                upperGrid.waterHeight[iUp] = Mathf.Max(0f, hUp - transferVol / upperGrid.CellArea);
+                if (upperGrid.waterHeight[iUp] < 0.005f)
+                    upperGrid.waterHeight[iUp] = 0f;
+            }
+
+            float cellSpaceLow = (lowerGrid.maxWaterHeight - hLow) * lowerGrid.CellArea;
+            if (transferVol <= cellSpaceLow)
+                lowerGrid.waterHeight[iLow] += transferVol / lowerGrid.CellArea;
+            else
+            {
+                lowerGrid.waterHeight[iLow] = lowerGrid.maxWaterHeight;
+                float overflow = transferVol - cellSpaceLow;
+                if (overflow > 0f) lowerGrid.AddWaterVolumeDistributed(overflow);
+            }
+        }
+        // 2. MONTÉE (pression) : le bas est plein et pousse vers le haut ET si le haut n'est pas déjà plein
+        else if (!lowerPressurized && lowRatio >= 0.95f && upRatio < 0.999f)
+        {
+            float upSpace = upperGrid.GetMaxVolume() - upperGrid.GetTotalWaterVolume();
+            if (upSpace <= 0.0001f) return;
+
+            float transferVol = Mathf.Min(flowSpeed * dt, upSpace);
+            if (transferVol <= 0.0001f) return;
+
+            float cellVolLow = hLow * lowerGrid.CellArea;
+            float realVol;
+            if (transferVol <= cellVolLow)
+            {
+                lowerGrid.waterHeight[iLow] -= transferVol / lowerGrid.CellArea;
+                realVol = transferVol;
+            }
+            else
+            {
+                lowerGrid.waterHeight[iLow] = 0f;
+                realVol = cellVolLow + lowerGrid.RemoveWaterVolume(transferVol - cellVolLow);
+            }
+
+            float cellSpaceUp = (upperGrid.maxWaterHeight - hUp) * upperGrid.CellArea;
+            if (realVol <= cellSpaceUp)
+                upperGrid.waterHeight[iUp] += realVol / upperGrid.CellArea;
+            else
+            {
+                upperGrid.waterHeight[iUp] = upperGrid.maxWaterHeight;
+                float overflow = realVol - cellSpaceUp;
+                if (overflow > 0f) upperGrid.AddWaterVolumeDistributed(overflow);
             }
         }
     }
-
+    
     // --- Rendu Marching Squares + Normales lisses ---
 
     private void UpdateMeshVertices(float dt)
@@ -435,8 +606,8 @@ public class SubmarineWaterGrid : MonoBehaviour
 
         if (_tempHeight == null || _tempHeight.Length != gridVertCount)
             _tempHeight = new float[gridVertCount];
-        
-        
+
+
         // 1. Échantillonnage bilinéaire + lissage temporel (c'est cette boucle qui manquait !)
         for (int vz = 0; vz <= vDepth; vz++)
         for (int vx = 0; vx <= vWidth; vx++)
@@ -455,8 +626,8 @@ public class SubmarineWaterGrid : MonoBehaviour
         for (int vx = 0; vx <= vWidth; vx++)
         {
             int vi = vz * stride + vx;
-            float sum = _smoothCornerHeight[vi] * 4f;
-            float weight = 4f;
+            float sum = _smoothCornerHeight[vi] * 2f;
+            float weight = 2f;
 
             if (vx > 0)
             {
@@ -491,9 +662,14 @@ public class SubmarineWaterGrid : MonoBehaviour
         {
             int vi = vz * stride + vx;
             _cornerHeight[vi] = _tempHeight[vi];
+            float h = _cornerHeight[vi];
+
+            // Fait passer doucement de 0 à 1.5 cm entre h = 0.001m et h = 0.02m, au lieu de sauter à 1.5 cm d'un coup
+            float displayH = h > 0.001f ? Mathf.Lerp(0.001f, Mathf.Max(h, 0.015f), Mathf.Clamp01(h / 0.02f)) : 0f;
+
             _verts[vi] = new Vector3(
                 originLocal.x + vx * vCellSize,
-                originLocal.y + Mathf.Clamp(_cornerHeight[vi], 0f, maxWaterHeight),
+                originLocal.y + Mathf.Clamp(displayH, 0f, maxWaterHeight),
                 originLocal.z + vz * vCellSize
             );
         }
@@ -505,7 +681,7 @@ public class SubmarineWaterGrid : MonoBehaviour
     {
         if (_mesh == null || _verts == null || _cornerHeight == null) return;
 
-        float iso = 0.005f;
+        float iso = 0.001f;
         bool hasAnyWater = false;
         for (int i = 0; i < _cornerHeight.Length; i++)
         {
@@ -694,24 +870,24 @@ public class SubmarineWaterGrid : MonoBehaviour
         if (grid.isSolid[i]) return;
 
         float h = grid.waterHeight[i];
-        if (h >= grid.maxWaterHeight) return;
 
-        // 1. Hauteur locale correspondant à maxWorldY (haut de la brèche)
-        float oceanLocalH = grid.transform.InverseTransformPoint(
-            new Vector3(worldPos.x, maxWorldY, worldPos.z)).y - grid.originLocal.y;
-        oceanLocalH = Mathf.Clamp(oceanLocalH, 0f, grid.maxWaterHeight);
+        float transferVol = flowSpeed * dt;
 
-        // 2. Débit entrant basé sur la différence de hauteur avec le haut de la brèche
-        float diff = oceanLocalH - h;
-        if (diff > 0.001f)
+        float spaceInCell = (grid.maxWaterHeight - h) * grid.CellArea;
+        if (transferVol <= spaceInCell)
         {
-            float transferH = (flowSpeed * diff * dt) / grid.CellArea;
-            h = Mathf.Min(oceanLocalH, h + transferH);
+            grid.waterHeight[i] = h + transferVol / grid.CellArea;
         }
-
-        grid.waterHeight[i] = Mathf.Clamp(h, 0f, grid.maxWaterHeight);
+        else
+        {
+            // Remplit la cellule de la brèche au max, et répartit le surplus dans la salle
+            grid.waterHeight[i] = grid.maxWaterHeight;
+            float overflowVol = transferVol - spaceInCell;
+            if (overflowVol > 0f)
+                grid.AddWaterVolumeDistributed(overflowVol);
+        }
     }
-    
+
     /// Soude la bordure d'une grille vers l'océan (à hauteur maxWorldY) de façon stateless.
     public static void WeldBoundaryToOcean(
         SubmarineWaterGrid grid, Vector3 worldPos, Vector3 dirIntoGrid,

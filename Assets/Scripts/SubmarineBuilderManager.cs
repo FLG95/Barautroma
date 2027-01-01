@@ -267,26 +267,14 @@ public class SubmarineBuilderManager : MonoBehaviour
             gap.openRatio = 0f; // Étanche tant que la cloison est intacte
 
             // Détermine l'axe perpendiculaire à la cloison (en local du manager)
-            Vector3 localNormal = Vector3.zero;
             if (refFace.isFloorOrCeiling)
             {
                 gap.gapType = WaterGap.GapType.VerticalHatch;
-                localNormal = Vector3.up;
             }
             else
             {
                 gap.gapType = WaterGap.GapType.HorizontalDoor;
-                // Détecte si le mur est fin sur X ou sur Z
-                localNormal = (size.x < size.z) ? Vector3.right : Vector3.forward;
             }
-
-            Vector3 worldNormal = parent.TransformDirection(localNormal);
-            Vector3 worldOffset = worldNormal * (wallThickness + 0.5f);
-
-            // Stocke les références dans la scène (seront trouvées parmi tous les SubmarineRoomWater)
-            var allWaterRooms = new List<SubmarineRoomWater>(GetComponentsInChildren<SubmarineRoomWater>());
-            gap.roomA = FindRoomWaterAt(go.transform.position + worldOffset, allWaterRooms);
-            gap.roomB = FindRoomWaterAt(go.transform.position - worldOffset, allWaterRooms);
 
             hull.internalGap = gap;
         }
@@ -441,7 +429,7 @@ public class SubmarineBuilderManager : MonoBehaviour
 
     public SubmarineWaterGrid GetWaterGridAtWorldPos(Vector3 worldPos)
     {
-        var waterRooms = GetComponentsInChildren<SubmarineRoomWater>();
+        var waterRooms = GetComponentsInChildren<SubmarineRoom>();
         foreach (var rw in waterRooms)
         {
             Vector3 local = rw.transform.InverseTransformPoint(worldPos);
@@ -459,7 +447,7 @@ public class SubmarineBuilderManager : MonoBehaviour
 
     private void SetupVolumetricWater(SubmarineRoomBuilder[] rooms, WaterDoor[] doors)
     {
-        List<SubmarineRoomWater> waterRooms = new List<SubmarineRoomWater>();
+        List<SubmarineRoom> waterRooms = new List<SubmarineRoom>();
 
         foreach (var rb in rooms)
         {
@@ -480,15 +468,16 @@ public class SubmarineBuilderManager : MonoBehaviour
             float offset = wallThickness * 0.5f + 0.01f; // 0.1 au dessus du sol 0.1 en dessous du toit
             grid.InitializeForRoom(rb.roomSize, waterCellSize, offset, offset);
             
-            // 2. Relier SubmarineRoomWater à la grille de sa salle
-            var rw = rb.GetComponent<SubmarineRoomWater>();
-            if (rw == null) rw = rb.gameObject.AddComponent<SubmarineRoomWater>();
+            // 2. Relier SubmarineRoom à la grille de sa salle
+            var rw = rb.GetComponent<SubmarineRoom>();
+            if (rw == null) rw = rb.gameObject.AddComponent<SubmarineRoom>();
             rw.roomSize = rb.roomSize;
 
             Transform oldSurf = rb.transform.Find("WaterSurface");
             if (oldSurf != null) DestroyImmediate(oldSurf.gameObject);
 
             rw.visualGrid = grid;
+            rw.connectedGaps.Clear();
             waterRooms.Add(rw);
 
 #if UNITY_EDITOR
@@ -519,6 +508,11 @@ public class SubmarineBuilderManager : MonoBehaviour
 
             gap.visualGridA = gap.roomA != null ? gap.roomA.visualGrid : null;
             gap.visualGridB = gap.roomB != null ? gap.roomB.visualGrid : null;
+            
+            if (gap.roomA != null && !gap.roomA.connectedGaps.Contains(gap))
+                gap.roomA.connectedGaps.Add(gap);
+            if (gap.roomB != null && !gap.roomB.connectedGaps.Contains(gap))
+                gap.roomB.connectedGaps.Add(gap);
 
 #if UNITY_EDITOR
             UnityEditor.EditorUtility.SetDirty(gap);
@@ -544,6 +538,11 @@ public class SubmarineBuilderManager : MonoBehaviour
 
             gap.visualGridA = gap.roomA != null ? gap.roomA.visualGrid : null;
             gap.visualGridB = gap.roomB != null ? gap.roomB.visualGrid : null;
+            
+            if (gap.roomA != null && !gap.roomA.connectedGaps.Contains(gap))
+                gap.roomA.connectedGaps.Add(gap);
+            if (gap.roomB != null && !gap.roomB.connectedGaps.Contains(gap))
+                gap.roomB.connectedGaps.Add(gap);
 
 #if UNITY_EDITOR
             UnityEditor.EditorUtility.SetDirty(gap);
@@ -553,7 +552,7 @@ public class SubmarineBuilderManager : MonoBehaviour
         Debug.Log($"[SubmarineBuilder] Eau par salle configurée : {waterRooms.Count} grilles, {doors.Length} portes.");
     }
 
-    private SubmarineRoomWater FindRoomWaterAt(Vector3 worldPos, List<SubmarineRoomWater> waterRooms)
+    private SubmarineRoom FindRoomWaterAt(Vector3 worldPos, List<SubmarineRoom> waterRooms)
     {
         foreach (var rw in waterRooms)
         {
@@ -648,6 +647,7 @@ public class SubmarineBuilderManager : MonoBehaviour
             foreach (var room in GetComponentsInChildren<SubmarineRoomBuilder>())
             {
                 room.AlignDoorsToGrid(false);
+                room.AlignPumpToGrid(false);
             }
         };
 #endif

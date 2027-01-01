@@ -14,6 +14,21 @@ public class SubmarineRoomBuilder : MonoBehaviour
 
     public GameObject defaultSasPrefab; // Optionnel si tu as une prefab visuelle différente pour les sas
 
+    [Header("Pompe (optionnel, alignée sur la grille)")]
+    public bool hasPump = false;
+    public GameObject defaultPumpPrefab;
+
+    [Tooltip("Décalage sur X en nombre de cellules")]
+    public int pumpOffsetCellsX = 0;
+
+    [Tooltip("Décalage sur Z en nombre de cellules")]
+    public int pumpOffsetCellsZ = 0;
+
+    [Tooltip("Hauteur locale de la pompe au-dessus du sol")]
+    public float pumpHeightOffset = 0.5f;
+
+    public WaterPump pumpInstance;
+
 
     [System.Serializable]
     public class DoorPlacement
@@ -74,6 +89,7 @@ public class SubmarineRoomBuilder : MonoBehaviour
         roomSize.z = Mathf.Max(step, Mathf.Round(roomSize.z / step) * step);
 
         AlignDoorsToGrid(false);
+        AlignPumpToGrid(false);
     }
 
     private void Update()
@@ -113,6 +129,7 @@ public class SubmarineRoomBuilder : MonoBehaviour
         DestroyChildIfExists("WaterPlane");
         DestroyChildIfExists("FullLocalY");
         AlignDoorsToGrid(true);
+        AlignPumpToGrid(true);
     }
 
     [ContextMenu("Supprimer la génération")]
@@ -146,6 +163,14 @@ public class SubmarineRoomBuilder : MonoBehaviour
         {
             DestroyImmediate(roomTrigger);
         }
+
+        if (pumpInstance != null)
+        {
+            DestroyImmediate(pumpInstance.gameObject);
+            pumpInstance = null;
+        }
+
+        DestroyChildIfExists("Pump_Instance");
     }
 
     private void DestroyChildIfExists(string childName)
@@ -206,39 +231,50 @@ public class SubmarineRoomBuilder : MonoBehaviour
         }
     }
 
-    private void OnDrawGizmos()
+    public void AlignPumpToGrid(bool spawnIfMissing = false)
     {
-        if (!showGizmos) return;
+        if (!hasPump)
+        {
+            if (pumpInstance != null)
+            {
+                DestroyImmediate(pumpInstance.gameObject);
+                pumpInstance = null;
+            }
 
-        Gizmos.matrix = transform.localToWorldMatrix;
-        Gizmos.color = new Color(0f, 0.7f, 1f, 0.25f);
-        Gizmos.DrawCube(Vector3.zero, roomSize);
-        Gizmos.color = new Color(0f, 0.7f, 1f, 1f);
-        Gizmos.DrawWireCube(Vector3.zero, roomSize);
+            return;
+        }
 
-        if (doors == null || doors.Count == 0) return;
+        if (pumpInstance == null && spawnIfMissing && defaultPumpPrefab != null)
+        {
+            GameObject go;
+#if UNITY_EDITOR
+            go = (GameObject)UnityEditor.PrefabUtility.InstantiatePrefab(defaultPumpPrefab, transform);
+#else
+        go = Instantiate(defaultPumpPrefab, transform);
+#endif
+            go.name = "Pump_Instance";
+            pumpInstance = go.GetComponentInChildren<WaterPump>();
+            if (pumpInstance == null)
+                Debug.LogWarning(
+                    $"[SubmarineRoomBuilder] Le prefab {defaultPumpPrefab.name} n'a pas de script SubmarinePump !");
+        }
+
+        if (pumpInstance == null) return;
 
         float step = GetCellSize();
-        foreach (var d in doors)
-        {
-            if (d == null) continue;
+        Vector3 half = roomSize * 0.5f;
+        float posX = Mathf.Clamp(pumpOffsetCellsX * step, -half.x + step * 0.5f, half.x - step * 0.5f);
+        float posZ = Mathf.Clamp(pumpOffsetCellsZ * step, -half.z + step * 0.5f, half.z - step * 0.5f);
+        float posY = -half.y + pumpHeightOffset;
 
-            GetOpeningTransform(d, step, out Vector3 localPos, out Quaternion localRot, out Vector3 localScale, out _);
+        if (pumpInstance.transform.parent != transform)
+            pumpInstance.transform.SetParent(transform, false);
 
-            Matrix4x4 prevMatrix = Gizmos.matrix;
-            Gizmos.matrix = transform.localToWorldMatrix * Matrix4x4.TRS(localPos, localRot, Vector3.one);
-
-            Color baseColor = d.IsSas ? new Color(0.1f, 1f, 0.35f) : new Color(1f, 0.65f, 0.1f);
-            float alpha = (d.doorInstance == null) ? 0.55f : 0.25f;
-
-            Gizmos.color = new Color(baseColor.r, baseColor.g, baseColor.b, alpha);
-            Gizmos.DrawCube(Vector3.zero, localScale);
-
-            Gizmos.color = baseColor;
-            Gizmos.DrawWireCube(Vector3.zero, localScale);
-
-            Gizmos.matrix = prevMatrix;
-        }
+        pumpInstance.transform.localPosition = new Vector3(posX, posY, posZ);
+        pumpInstance.room = GetComponent<SubmarineRoom>();
+        SubmarineRoom sr = GetComponent<SubmarineRoom>();
+        if (sr != null)
+            sr.pump = pumpInstance;
     }
 
     private void GetOpeningTransform(DoorPlacement d, float step, out Vector3 localPos, out Quaternion localRot,
@@ -308,5 +344,71 @@ public class SubmarineRoomBuilder : MonoBehaviour
 
         localScale = new Vector3(doorW, doorH, thickness);
         openingSize = new Vector2(doorW, doorH);
+    }
+
+    private void OnDrawGizmos()
+    {
+        if (!showGizmos) return;
+
+        Gizmos.matrix = transform.localToWorldMatrix;
+        Gizmos.color = new Color(0f, 0.7f, 1f, 0.25f);
+        Gizmos.DrawCube(Vector3.zero, roomSize);
+        Gizmos.color = new Color(0f, 0.7f, 1f, 1f);
+        Gizmos.DrawWireCube(Vector3.zero, roomSize);
+
+        // 1. Portes (ne fait plus de return prématuré si la liste est vide)
+        if (doors != null && doors.Count > 0)
+        {
+            float step = GetCellSize();
+            foreach (var d in doors)
+            {
+                if (d == null) continue;
+
+                GetOpeningTransform(d, step, out Vector3 localPos, out Quaternion localRot, out Vector3 localScale,
+                    out _);
+
+                Matrix4x4 prevMatrix = Gizmos.matrix;
+                Gizmos.matrix = transform.localToWorldMatrix * Matrix4x4.TRS(localPos, localRot, Vector3.one);
+
+                Color baseColor = d.IsSas ? new Color(0.1f, 1f, 0.35f) : new Color(1f, 0.65f, 0.1f);
+                float alpha = (d.doorInstance == null) ? 0.55f : 0.25f;
+
+                Gizmos.color = new Color(baseColor.r, baseColor.g, baseColor.b, alpha);
+                Gizmos.DrawCube(Vector3.zero, localScale);
+
+                Gizmos.color = baseColor;
+                Gizmos.DrawWireCube(Vector3.zero, localScale);
+
+                Gizmos.matrix = prevMatrix;
+            }
+        }
+
+        // 2. Pompe (maintenant toujours dessinée même s'il n'y a pas de porte)
+        if (hasPump)
+        {
+            float pStep = GetCellSize();
+            Vector3 pHalf = roomSize * 0.5f;
+            float px = Mathf.Clamp(pumpOffsetCellsX * pStep, -pHalf.x + pStep * 0.5f, pHalf.x - pStep * 0.5f);
+            float pz = Mathf.Clamp(pumpOffsetCellsZ * pStep, -pHalf.z + pStep * 0.5f, pHalf.z - pStep * 0.5f);
+            float py = -pHalf.y + pumpHeightOffset;
+
+            // Récupère la taille depuis l'enfant "Visual" de l'instance ou de la prefab
+            Vector3 pumpSize = Vector3.one * 0.5f; // Fallback si aucun Visual n'est trouvé
+            Transform visual = null;
+
+            if (pumpInstance != null)
+                visual = pumpInstance.transform.Find("Visual");
+            else if (defaultPumpPrefab != null)
+                visual = defaultPumpPrefab.transform.Find("Visual");
+
+            if (visual != null)
+                pumpSize = visual.localScale;
+
+            Gizmos.matrix = transform.localToWorldMatrix;
+            Gizmos.color = new Color(0.2f, 0.8f, 1f, 0.6f);
+            Gizmos.DrawCube(new Vector3(px, py, pz), pumpSize);
+            Gizmos.color = Color.cyan;
+            Gizmos.DrawWireCube(new Vector3(px, py, pz), pumpSize);
+        }
     }
 }

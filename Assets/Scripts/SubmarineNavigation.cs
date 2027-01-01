@@ -57,7 +57,7 @@ public class SubmarineNavigation : MonoBehaviour
     private Vector3 _localFaceNormal;
     private Vector3 _localTargetFront;
 
-    private SubmarineRoomWater[] _waterRooms;
+    private SubmarineRoom[] _waterRooms;
 
     private Rigidbody _rb;
 
@@ -91,7 +91,7 @@ public class SubmarineNavigation : MonoBehaviour
     private void Start()
     {
         CacheAndResetCenter();
-        _waterRooms = GetComponentsInChildren<SubmarineRoomWater>();
+        _waterRooms = GetComponentsInChildren<SubmarineRoom>();
     }
 
     private void FixedUpdate()

@@ -8,7 +8,7 @@ public class SubmarineHull : MonoBehaviour
     [Header("Intégrité de la coque")]
     [Range(0f, 1f)] public float integrity = 1f; // 1 = intacte, 0 = détruite
     [Range(0f, 1f)] public float passableThreshold = 0.01f; // En dessous de 1%, on peut passer à travers
-    public float minImpactSpeed = 15f;
+    public float minImpactSpeed = 5f;
     public float maxLeakRate = 10f; // m³/s quand integrity == 0
 
     [Header("Visuel d'intégrité")]
@@ -24,7 +24,7 @@ public class SubmarineHull : MonoBehaviour
     [HideInInspector] public WaterGap internalGap; // Rempli automatiquement par SubmarineBuilderManager pour les SharedWall/SharedFloor
 
     // Fuit dès que la coque n'est plus à 100% (ex: à 99%)
-    public bool IsLeaking => isExterior && integrity < 1f;
+    public bool IsLeaking => isExterior && integrity < 0.95f;
 
     // 0.01 à 99% -> 0.50 à 50% -> 1.00 à 0%
     public float BreachRatio => isExterior ? Mathf.Clamp01(1f - integrity) : 0f;
@@ -34,7 +34,6 @@ public class SubmarineHull : MonoBehaviour
     public bool IsPassable => integrity < passableThreshold;
     
     private BoxCollider _col;
-    private SubmarineWaterGrid _submarineWaterGrid;
     
     private void Awake()
     {
@@ -46,8 +45,6 @@ public class SubmarineHull : MonoBehaviour
         if (room != null)
         {
             room.RegisterHull(this);
-            // Récupère la grille logique 3D attachée à la même salle
-            _submarineWaterGrid = room.GetComponentInChildren<SubmarineWaterGrid>();
         }
 
         _col = GetComponent<BoxCollider>();
@@ -58,29 +55,6 @@ public class SubmarineHull : MonoBehaviour
         }
 
         UpdateVisuals();
-    }
-
-    private void FixedUpdate()
-    {
-        if (!IsLeaking || _submarineWaterGrid == null) return;
-
-        float damageRatio = BreachRatio;
-        float depth = Mathf.Max(0f, -transform.position.y);
-        float depthFactor = Mathf.Clamp(1f + depth / 100f, 1f, 4f);
-        float flowSpeed = maxLeakRate * (damageRatio * damageRatio) * depthFactor;
-
-        float minWorldY = _col != null ? _col.bounds.min.y : transform.position.y - 0.5f;
-        float maxWorldY = _col != null ? _col.bounds.max.y : transform.position.y + 0.5f;
-
-        // Utilise la même logique physique que les portes, au lieu de forcer waterHeight + AddWaterVolume
-        SubmarineWaterGrid.TransferFromOcean(
-            _submarineWaterGrid,
-            transform.position,
-            flowSpeed,
-            minWorldY,
-            maxWorldY,
-            Time.fixedDeltaTime
-        );
     }
     
     private void OnDestroy()
@@ -152,6 +126,16 @@ public class SubmarineHull : MonoBehaviour
                 hullRenderer.SetPropertyBlock(null); // Réinitialise le MPB pour ne pas teinter le shader de fog
             }
         }
+    }
+    
+    public float GetEffectiveLeakRate(float depthMeters)
+    {
+        if (!IsLeaking) return 0f;
+
+        float damageRatio = BreachRatio;
+        float depthFactor = Mathf.Clamp(1f + depthMeters / 100f, 1f, 4f);
+        // La pression de l'océan ne faiblit plus : plein débit tant que la brèche est ouverte
+        return maxLeakRate * (damageRatio * damageRatio) * depthFactor;
     }
     
     

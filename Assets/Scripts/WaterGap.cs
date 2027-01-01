@@ -9,8 +9,8 @@ public class WaterGap : MonoBehaviour
     }
 
     [Header("Type et salles reliées")] public GapType gapType = GapType.HorizontalDoor;
-    public SubmarineRoomWater roomA; // Pour VerticalHatch : la salle du HAUT
-    public SubmarineRoomWater roomB; // Pour VerticalHatch : la salle du BAS
+    public SubmarineRoom roomA; // Pour VerticalHatch : la salle du HAUT
+    public SubmarineRoom roomB; // Pour VerticalHatch : la salle du BAS
 
     [Header("Ouverture")] [Range(0f, 1f)] public float openRatio = 0f;
     public float flowSpeed = 12f;
@@ -28,7 +28,7 @@ public class WaterGap : MonoBehaviour
 
     private BoxCollider _col;
     private bool _wasOpen = false;
-    
+
     private void Start()
     {
         if (roomA != null && !roomA.connectedGaps.Contains(this))
@@ -47,9 +47,17 @@ public class WaterGap : MonoBehaviour
         if (linkedHull != null)
             openRatio = linkedHull.IsPassable ? 1f : 0f;
 
-        
-        if (openRatio <= 0.001f) return;
-        
+        if (openRatio <= 0.001f)
+        {
+            if (_wasOpen)
+            {
+                if (roomA != null) roomA.oceanInflowRate = 0f;
+                if (roomB != null) roomB.oceanInflowRate = 0f;
+            }
+            _wasOpen = false;
+            return;
+        }
+
         bool justOpened = !_wasOpen;
         _wasOpen = true;
 
@@ -62,19 +70,22 @@ public class WaterGap : MonoBehaviour
         if (hasA != hasB)
         {
             SubmarineWaterGrid insideGrid = hasA ? GridA : GridB;
-            SubmarineRoomWater insideRoom = hasA ? roomA : roomB;
+            SubmarineRoom insideRoom = hasA ? roomA : roomB;
             Vector3 doorPos = transform.position;
-            Vector3 dirInto = insideRoom.transform.position - doorPos;
-            dirInto.y = 0f;
-            dirInto = dirInto.sqrMagnitude > 0.001f ? dirInto.normalized : transform.forward;
+
+            Vector3 dirInto = GetNormalToward(insideRoom, doorPos);
             Vector3 side = Vector3.Cross(Vector3.up, dirInto).normalized;
 
             float halfCell = insideGrid.cellSize * 0.5f;
             float inset = Mathf.Max(0.6f * insideGrid.cellSize, 0.35f);
             float[] offsets = linkedHull != null ? new[] { 0f } : new[] { -halfCell, halfCell };
+            float effectiveFlow = (flowSpeed * openRatio) / offsets.Length;
 
             float doorMinY = GetOpeningMinWorldY();
             float doorMaxY = GetDoorMaxWorldY();
+
+            if (insideRoom != null)
+                insideRoom.oceanInflowRate = Mathf.Max(insideRoom.oceanInflowRate, flowSpeed * openRatio);
 
             foreach (float offset in offsets)
             {
@@ -88,7 +99,7 @@ public class WaterGap : MonoBehaviour
                 SubmarineWaterGrid.TransferFromOcean(
                     insideGrid,
                     samplePos,
-                    flowSpeed * openRatio,
+                    effectiveFlow,
                     doorMinY,
                     doorMaxY,
                     dt
@@ -101,22 +112,36 @@ public class WaterGap : MonoBehaviour
         if (!hasA || !hasB) return;
 
         // Cas 2 : Entre deux salles internes
+        float maxGapFlow = flowSpeed * openRatio;
+        float flowFromA = roomA != null ? Mathf.Min(maxGapFlow, roomA.GetOutflowRatePerGap()) : 0f;
+        float flowFromB = roomB != null ? Mathf.Min(maxGapFlow, roomB.GetOutflowRatePerGap()) : 0f;
+
+        bool pressA = roomA != null && roomA.isPressurizedByOcean;
+        bool pressB = roomB != null && roomB.isPressurizedByOcean;
+
         if (gapType == GapType.HorizontalDoor)
         {
             Vector3 doorPos = transform.position;
-            Vector3 dirToA = roomA.transform.position - doorPos;
-            dirToA.y = 0f;
-            dirToA = dirToA.sqrMagnitude > 0.001f ? dirToA.normalized : transform.forward;
+
+            Vector3 dirToA = GetNormalToward(roomA, doorPos);
             Vector3 side = Vector3.Cross(Vector3.up, dirToA).normalized;
 
             float halfCell = GridA.cellSize * 0.5f;
             float inset = Mathf.Max(0.6f * GridA.cellSize, 0.35f);
-            float[] offsets = linkedHull != null
-                ? new[] { 0f }
-                : new[] { -halfCell, halfCell };
+            float[] offsets = linkedHull != null ? new[] { 0f } : new[] { -halfCell, halfCell };
+
+            // Si l'une des deux salles est reliée à l'océan, on utilise son débit réel ; sinon le débit max de la porte
+            float totalDoorFlow = (pressA || pressB) ? Mathf.Max(flowFromA, flowFromB) : maxGapFlow;
+            float effectiveFlow = totalDoorFlow / offsets.Length;
 
             float doorMinY = GetOpeningMinWorldY();
             float doorMaxY = GetDoorMaxWorldY();
+
+            // Propagation du débit entrant vers la salle voisine quand la source est pleine
+            if (flowFromA > 0f && roomA.FloodRatio >= 0.98f && roomB != null)
+                roomB.oceanInflowRate = Mathf.Max(roomB.oceanInflowRate, flowFromA);
+            if (flowFromB > 0f && roomB.FloodRatio >= 0.98f && roomA != null)
+                roomA.oceanInflowRate = Mathf.Max(roomA.oceanInflowRate, flowFromB);
 
             foreach (float offset in offsets)
             {
@@ -124,22 +149,49 @@ public class WaterGap : MonoBehaviour
                 SubmarineWaterGrid.TransferBetweenCells(
                     GridA, doorPos + dirToA * inset + lateral,
                     GridB, doorPos - dirToA * inset + lateral,
-                    flowSpeed * openRatio,
+                    effectiveFlow,
                     doorMinY,
                     doorMaxY,
-                    dt
+                    dt,
+                    pressA,
+                    pressB
                 );
             }
         }
         else // VerticalHatch (roomA = haut, roomB = bas)
         {
-            SubmarineWaterGrid.TransferVerticalBetweenCells(
-                GridA, // salle du haut
-                GridB, // salle du bas
-                transform.position,
-                flowSpeed * openRatio,
-                dt
-            );
+            float totalHatchFlow = (pressA || pressB) ? Mathf.Max(flowFromA, flowFromB) : maxGapFlow;
+
+            // Propagation du débit entrant vers la salle opposée quand la source est pleine
+            if (flowFromA > 0f && roomA.FloodRatio >= 0.98f && roomB != null)
+                roomB.oceanInflowRate = Mathf.Max(roomB.oceanInflowRate, flowFromA);
+            if (flowFromB > 0f && roomB.FloodRatio >= 0.98f && roomA != null)
+                roomA.oceanInflowRate = Mathf.Max(roomA.oceanInflowRate, flowFromB);
+
+            // Répartition sur les 4 cellules du sas (2x2)
+            float halfCell = GridA.cellSize * 0.5f;
+            Vector3[] hatchOffsets = new[]
+            {
+                new Vector3(-halfCell, 0f, -halfCell),
+                new Vector3( halfCell, 0f, -halfCell),
+                new Vector3(-halfCell, 0f,  halfCell),
+                new Vector3( halfCell, 0f,  halfCell)
+            };
+
+            float flowPerCell = totalHatchFlow / hatchOffsets.Length;
+
+            foreach (Vector3 offset in hatchOffsets)
+            {
+                SubmarineWaterGrid.TransferVerticalBetweenCells(
+                    GridA, // salle du haut
+                    GridB, // salle du bas
+                    transform.position + transform.TransformDirection(offset),
+                    flowPerCell,
+                    dt,
+                    pressB,
+                    pressA
+                );
+            }
         }
     }
 
@@ -159,10 +211,9 @@ public class WaterGap : MonoBehaviour
         if (hasA != hasB)
         {
             SubmarineWaterGrid insideGrid = hasA ? GridA : GridB;
-            SubmarineRoomWater insideRoom = hasA ? roomA : roomB;
-            Vector3 dirInto = insideRoom.transform.position - doorPos;
-            dirInto.y = 0f;
-            dirInto = dirInto.sqrMagnitude > 0.001f ? dirInto.normalized : transform.forward;
+            SubmarineRoom insideRoom = hasA ? roomA : roomB;
+
+            Vector3 dirInto = GetNormalToward(insideRoom, doorPos);
             Vector3 side = Vector3.Cross(Vector3.up, dirInto).normalized;
 
             float vCell = insideGrid.cellSize / insideGrid.visualSubdivision;
@@ -185,9 +236,7 @@ public class WaterGap : MonoBehaviour
         }
 
         // Cas 2 salles internes
-        Vector3 dirToA = roomA.transform.position - doorPos;
-        dirToA.y = 0f;
-        dirToA = dirToA.sqrMagnitude > 0.001f ? dirToA.normalized : transform.forward;
+        Vector3 dirToA = GetNormalToward(roomA, doorPos);
         Vector3 sideInternal = Vector3.Cross(Vector3.up, dirToA).normalized;
 
         float vCellInternal = GridA.cellSize / GridA.visualSubdivision;
@@ -208,6 +257,18 @@ public class WaterGap : MonoBehaviour
 
         GridA.RebuildMesh();
         GridB.RebuildMesh();
+    }
+
+    private Vector3 GetNormalToward(SubmarineRoom targetRoom, Vector3 doorPos)
+    {
+        Vector3 dir = transform.forward;
+        dir.y = 0f;
+        dir = dir.sqrMagnitude > 0.001f ? dir.normalized : Vector3.forward;
+
+        if (targetRoom != null && Vector3.Dot(dir, targetRoom.transform.position - doorPos) < 0f)
+            dir = -dir;
+
+        return dir;
     }
 
     private float GetEffectiveHalfWidth(SubmarineWaterGrid refGrid)
