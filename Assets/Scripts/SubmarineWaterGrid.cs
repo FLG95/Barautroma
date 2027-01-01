@@ -31,10 +31,10 @@ public class SubmarineWaterGrid : MonoBehaviour
     public float ceilingOffsetY = 0f;
 
     private const float SmoothSpeed = 12f;
-    
+
     // Flux sortants (+X, -X, +Z, -Z)
     private float[] _fluxR, _fluxL, _fluxF, _fluxB;
-    
+
     // --- Rendu Marching Squares ---
     private Mesh _mesh;
     private Vector3[] _verts;
@@ -211,7 +211,7 @@ public class SubmarineWaterGrid : MonoBehaviour
 
             float outFlow = _fluxR[i] + _fluxL[i] + _fluxF[i] + _fluxB[i];
             waterHeight[i] = Mathf.Clamp(waterHeight[i] + (inFlow - outFlow) * dt, 0f, maxWaterHeight);
-            
+
             float newH = Mathf.Clamp(waterHeight[i] + (inFlow - outFlow) * dt, 0f, maxWaterHeight);
             // Élimine les micro-pellicules résiduelles (< 2 mm)
             waterHeight[i] = newH < 0.002f ? 0f : newH;
@@ -375,9 +375,17 @@ public class SubmarineWaterGrid : MonoBehaviour
         float ratioA = gridA.GetTotalWaterVolume() / gridA.GetMaxVolume();
         float ratioB = gridB.GetTotalWaterVolume() / gridB.GetMaxVolume();
 
-        // 0. PRESSION OCÉANIQUE : si une salle est reliée à l'océan et a un niveau plus haut que sa voisine,
-        // elle pousse sans se vider (même si la voisine est aussi marquée isPressurizedByOcean par le BFS).
-        if (pressurizedA && ratioA > ratioB && ratioB < 1f)
+        float worldYA = gridA.GetAverageWorldSurfaceY();
+        float worldYB = gridB.GetAverageWorldSurfaceY();
+
+        float headA = Mathf.Max(0f, worldYA - minWorldY);
+        float headB = Mathf.Max(0f, worldYB - minWorldY);
+
+        // Tant que l'eau d'aucune des deux salles n'atteint le bas de la brèche (minWorldY), rien ne passe !
+        if (headA <= 0.001f && headB <= 0.001f) return;
+
+        // 0. PRESSION OCÉANIQUE (uniquement si la salle source atteint réellement la brèche : headA > 0 / headB > 0)
+        if (pressurizedA && headA > 0.001f && ratioA > ratioB && ratioB < 1f)
         {
             float spaceB = gridB.GetMaxVolume() - gridB.GetTotalWaterVolume();
             if (spaceB > 0.0001f)
@@ -393,10 +401,11 @@ public class SubmarineWaterGrid : MonoBehaviour
                     if (overflow > 0f) gridB.AddWaterVolumeDistributed(overflow);
                 }
             }
+
             return;
         }
 
-        if (pressurizedB && ratioB > ratioA && ratioA < 1f)
+        if (pressurizedB && headB > 0.001f && ratioB > ratioA && ratioA < 1f)
         {
             float spaceA = gridA.GetMaxVolume() - gridA.GetTotalWaterVolume();
             if (spaceA > 0.0001f)
@@ -412,16 +421,11 @@ public class SubmarineWaterGrid : MonoBehaviour
                     if (overflow > 0f) gridA.AddWaterVolumeDistributed(overflow);
                 }
             }
+
             return;
         }
 
-        float worldYA = gridA.GetAverageWorldSurfaceY();
-        float worldYB = gridB.GetAverageWorldSurfaceY();
-
-        float headA = Mathf.Max(0f, worldYA - minWorldY);
-        float headB = Mathf.Max(0f, worldYB - minWorldY);
-        if (headA <= 0.001f && headB <= 0.001f) return;
-
+        // 1. ÉQUILIBRE NORMAL (vases communicants entre deux salles non pressurisées)
         float diffHead = headA - headB;
         if (Mathf.Abs(diffHead) <= 0.001f) return;
 
@@ -485,7 +489,6 @@ public class SubmarineWaterGrid : MonoBehaviour
         bool lowerPressurized = false,
         bool upperPressurized = false)
     {
-        
         int iUp = upperGrid.WorldToCellIndex(worldPos);
         int iLow = lowerGrid.WorldToCellIndex(worldPos);
         if (upperGrid.isSolid[iUp] || lowerGrid.isSolid[iLow]) return;
@@ -505,7 +508,6 @@ public class SubmarineWaterGrid : MonoBehaviour
         // (sinon on laisse le Bloc 1 finir de remplir le bas jusqu'à 100 %)
         if (lowerPressurized && lowRatio >= 0.99f && upRatio < 0.99f)
         {
-        
             float upSpace = upMax - upVol;
             if (upSpace > 0.0001f)
             {
@@ -520,6 +522,7 @@ public class SubmarineWaterGrid : MonoBehaviour
                     if (overflow > 0f) upperGrid.AddWaterVolumeDistributed(overflow);
                 }
             }
+
             return;
         }
 
@@ -585,7 +588,7 @@ public class SubmarineWaterGrid : MonoBehaviour
             }
         }
     }
-    
+
     // --- Rendu Marching Squares + Normales lisses ---
 
     private void UpdateMeshVertices(float dt)
