@@ -73,10 +73,10 @@ public class SubmarineRoom : MonoBehaviour
             AddWater(manualFloodRate * dt);
         }
 
-        // 2. Synchronise l'état d'activation avec le script de la pompe
-        if (pump != null && pump.isActive != pumpActive)
+        // 2. Synchronise la lecture de l'inspecteur DEPUIS la pompe (et non l'inverse)
+        if (pump != null)
         {
-            pump.SetActive(pumpActive);
+            pumpActive = pump.isActive;
         }
 
         // 3. Met à jour la lecture du niveau d'eau pour l'UI et le joueur

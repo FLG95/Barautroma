@@ -1,23 +1,24 @@
 using UnityEngine;
 
-public class WaterPump : MonoBehaviour
+public class WaterPump : MonoBehaviour, IInteractable
 {
     [Header("Liens")] public SubmarineRoom room;
 
     [Header("Paramètres de pompage")] public bool isActive;
     public float pumpPower = 2f; // m³/s
 
+    private InventoryUIManager _uiManager;
+
     private void Awake()
     {
         if (room == null)
             room = GetComponentInParent<SubmarineRoom>();
 
+
     }
 
     private void FixedUpdate()
     {
-        isActive = room.pumpActive;
-
         if (!isActive || room == null || room.Grid == null) return;
 
         if (room.WaterVolume > 0f)
@@ -65,4 +66,15 @@ public class WaterPump : MonoBehaviour
     {
         isActive = active;
     }
+    
+    public void Interact(PlayerMovement player)
+    {
+        SetActive(!isActive);
+    }
+
+    public string GetInteractText()
+    {
+        return isActive ? "Eteindre" : "Allumer";
+    }
+    
 }
