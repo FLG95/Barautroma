@@ -225,12 +225,18 @@ public class WaterGap : MonoBehaviour
             for (int k = -steps; k <= steps; k++)
             {
                 Vector3 p = doorPos + side * (k * vCell);
-                float edgeT = steps > 0 ? Mathf.Abs(k) / (float)steps : 0f;
-                float lateralWeight = 1f - (edgeT * edgeT); // 1 au centre, décroît en douceur vers les bords
+
+                // Pour une vraie porte (linkedHull == null), l'eau doit être plate jusqu'aux montants !
+                // Pour une brèche de coque (linkedHull != null), on peut garder une légère courbe.
+                float lateralWeight = 1f;
+                if (linkedHull != null)
+                {
+                    float edgeT = steps > 0 ? Mathf.Abs(k) / (float)steps : 0f;
+                    lateralWeight = 1f - (edgeT * edgeT);
+                }
 
                 SubmarineWaterGrid.WeldBoundaryToOcean(insideGrid, p, dirInto, doorMaxY, blendCells, lateralWeight);
             }
-
             insideGrid.RebuildMesh();
             return;
         }

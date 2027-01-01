@@ -92,25 +92,40 @@ public class RoofHeightManager : MonoBehaviour
     [ContextMenu("Auto-remplir Roof Renderers depuis Merged_Structure")]
     public void AutoFillRoofRenderers()
     {
+        List<MeshRenderer> found = new List<MeshRenderer>();
+
+        // 1. Segments de toit dans Merged_Structure
         Transform mergedRoot = submarineRoot.Find("Compartments/Merged_Structure");
         if (mergedRoot == null)
         {
             Debug.LogWarning("Merged_Structure introuvable !");
-            return;
+        }
+        else
+        {
+            foreach (Transform seg in mergedRoot)
+            {
+                if (seg.name.StartsWith("Hull_Roof"))
+                {
+                    MeshRenderer mr = seg.GetComponentInChildren<MeshRenderer>();
+                    if (mr != null && !found.Contains(mr))
+                        found.Add(mr);
+                }
+            }
         }
 
-        List<MeshRenderer> found = new List<MeshRenderer>();
-        foreach (Transform seg in mergedRoot)
+        // 2. Tous les sas horizontaux (WaterDoor avec IsSas == true)
+        WaterDoor[] doors = submarineRoot.GetComponentsInChildren<WaterDoor>(true);
+        foreach (WaterDoor door in doors)
         {
-            // On ne prend que les segments de toit/plafond (ceux qui donnent sur l'océan ou les dalles)
-            if (seg.name.StartsWith("Hull_Roof"))
+            if (door != null && door.IsSas)
             {
-                MeshRenderer mr = seg.GetComponentInChildren<MeshRenderer>();
-                if (mr != null) found.Add(mr);
+                MeshRenderer mr = door.GetComponentInChildren<MeshRenderer>();
+                if (mr != null && !found.Contains(mr))
+                    found.Add(mr);
             }
         }
 
         roofRenderers = found.ToArray();
-        Debug.Log($"[RoofHeightManager] {roofRenderers.Length} renderers trouvés automatiquement.");
+        Debug.Log($"[RoofHeightManager] {roofRenderers.Length} renderers trouvés automatiquement (toit + sas).");
     }
 }

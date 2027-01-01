@@ -910,7 +910,10 @@ public class SubmarineWaterGrid : MonoBehaviour
             : grid._cornerHeight[vi];
         float baseWorldY = grid.transform.TransformPoint(grid.originLocal + new Vector3(0f, baseH, 0f)).y;
 
-        float targetWorldY = Mathf.Lerp(baseWorldY, maxWorldY, Mathf.Clamp01(strength));
+        // L'océan impose un MINIMUM (doorMaxY), mais n'écrase jamais l'eau
+        // si le niveau de la salle est déjà au-dessus de la porte.
+        float desiredWorldY = Mathf.Max(baseWorldY, maxWorldY);
+        float targetWorldY = Mathf.Lerp(baseWorldY, desiredWorldY, Mathf.Clamp01(strength));
         ApplyBlendedSeam(grid, worldPos, dirIntoGrid, targetWorldY, blendVisualCells);
     }
 
