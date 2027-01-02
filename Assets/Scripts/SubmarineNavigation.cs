@@ -391,6 +391,9 @@ public class SubmarineNavigation : MonoBehaviour
         if (collision.gameObject.layer == LayerMask.NameToLayer("Player"))
         {
             
+        }else if(collision.gameObject.layer == LayerMask.NameToLayer("Enemi"))
+        {
+            
         }
         else if (contact.thisCollider.TryGetComponent<SubmarineHull>(out var hull))
         {

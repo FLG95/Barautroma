@@ -42,12 +42,22 @@ public class EnemyFollowAI : MonoBehaviour
     public float stoppingDistance = 1.8f;
     public bool allow3DMovement = true;
 
-    [Header("Attaque (Coque & Joueur)")] public float attackRange = 3.2f;
+    [Header("Attaque (Coque & Joueur)")]
+    public float attackRange = 1f;
     public float attackCooldown = 1.8f;
     [Range(0f, 1f)] public float hullDamagePerHit = 0.5f;
+    public float playerDamagePerHit = 15f;
+
+    [Header("Attaque de zone (AoE)")]
+    public float aoeRadius = 1f;
+    public float aoeForwardOffset = 1.0f; // Décale la zone un peu devant l'ennemi (0 = centrée sur lui)
+    public LayerMask damageableLayers = ~0; // Coche Player (et autres entités blessables)
+    public bool aoeHitsHulls = true; // True si l'onde de choc doit aussi abîmer les coques proches
+    [Range(0f, 1f)] public float minFalloffMultiplier = 0.2f; // 20% des dégâts au bord max
+    public AnimationCurve damageFalloff = AnimationCurve.Linear(0f, 1f, 1f, 0f);
 
     [Tooltip("Distance à laquelle l'ennemi s'accroche au repère du sous-marin pour ne pas dériver en virage")]
-    public float latchDistance = 6f;
+    public float latchDistance = 5f;
 
     [Header("Évitement d'obstacles incassables")]
     public float avoidDistance = 2.5f;
@@ -79,9 +89,12 @@ public class EnemyFollowAI : MonoBehaviour
     private float _stuckTimer;
     private float _unstuckSideTimer;
     private float _unstuckSide = 1f;
-    
+
     private Vector3 _localPatrolPoint;
     private bool _patrolInSubmarine;
+
+    private Vector3 _entryTargetLocalPos; // Position de traversée en espace LOCAL du sous-marin
+    private bool _hasEntryTarget;
 
     private void Start()
     {
@@ -111,6 +124,7 @@ public class EnemyFollowAI : MonoBehaviour
             _subHulls = submarine.GetComponentsInChildren<SubmarineHull>();
             _subNav = submarine.GetComponent<SubmarineNavigation>();
         }
+        
     }
 
     private void Update()
@@ -140,9 +154,10 @@ public class EnemyFollowAI : MonoBehaviour
             case EnemyAIState.ChasePlayer:
                 if (player != null)
                 {
-                    MoveOrBreakToward(player.position, player, moveSpeed);
+                    MoveAndAttackPlayer(); // <--- Remplace MoveOrBreakToward par ça
                     physicsApplied = true;
                 }
+
                 break;
 
             case EnemyAIState.InvestigateLastPos:
@@ -156,29 +171,31 @@ public class EnemyFollowAI : MonoBehaviour
                     MoveAndAttackHull(_targetHull);
                     physicsApplied = true;
                 }
+
                 break;
 
             case EnemyAIState.EnterSubmarine:
                 if (_entryAnchorHull != null)
                 {
-                    Vector3 wallCenter = GetHullCenter(_entryAnchorHull);
-                    Vector3 inwardRef = player != null ? player.position : submarine.position;
-                    Vector3 wallNormal = _entryAnchorHull.transform.forward;
-                    if (Vector3.Dot(wallNormal, inwardRef - wallCenter) < 0f)
-                        wallNormal = -wallNormal;
-
-                    // Point cible à l'intérieur, mais limité à la distance vers le joueur/centre du sub
-                    Vector3 throughBreachPos = wallCenter + wallNormal * 1.5f;
-
-                    // Si ce point est bloqué par un mur d'angle, on vise légèrement vers l'axe libre (joueur / centre du sub)
-                    if (Physics.CheckSphere(throughBreachPos, GetEnemyRadius() * 0.6f, obstacleMask, QueryTriggerInteraction.Ignore))
+                    Vector3 throughBreachPos;
+                    if (_hasEntryTarget && submarine != null)
                     {
-                        throughBreachPos = Vector3.Lerp(wallCenter, inwardRef, 0.35f);
+                        throughBreachPos = submarine.TransformPoint(_entryTargetLocalPos);
+                    }
+                    else
+                    {
+                        Vector3 wallCenter = GetHullCenter(_entryAnchorHull);
+                        Vector3 inwardRef = player != null ? player.position : submarine.position;
+                        Vector3 wallNormal = _entryAnchorHull.transform.forward;
+                        if (Vector3.Dot(wallNormal, inwardRef - wallCenter) < 0f)
+                            wallNormal = -wallNormal;
+                        throughBreachPos = wallCenter + wallNormal * 1.5f;
                     }
 
                     MoveToward(throughBreachPos, _entryAnchorHull.transform, stopDist: 0f, speed: moveSpeed);
                     physicsApplied = true;
                 }
+
                 break;
         }
 
@@ -208,6 +225,15 @@ public class EnemyFollowAI : MonoBehaviour
             // on passe par la logique de brèche/entrée au lieu de foncer tout droit dans le mur
             if (_currentRoom == null && !canSeePlayer)
             {
+                if (_state == EnemyAIState.BreachSubmarine && _targetHull != null && !_targetHull.IsPassable)
+                {
+                    float distToTargetHull = Vector3.Distance(_rb.position, GetHullCenter(_targetHull));
+                    if (distToTargetHull <= sightRange)
+                    {
+                        // On continue de casser la brèche commencée au lieu de changer pour un côté
+                        return;
+                    }
+                }
                 SubmarineHull bestHull = FindBestEntryHull();
                 if (bestHull != null)
                 {
@@ -224,6 +250,7 @@ public class EnemyFollowAI : MonoBehaviour
                         _targetHull = null;
                         _state = EnemyAIState.EnterSubmarine;
                     }
+
                     return;
                 }
             }
@@ -292,31 +319,51 @@ public class EnemyFollowAI : MonoBehaviour
 
         if (wantsLatch)
         {
+            // Utilise la distance vers la coque la plus proche OU vers le centre du sous-marin,
+            // et garde une marge beaucoup plus large s'il est DÉJÀ accroché.
             Vector3 refPoint = _entryAnchorHull != null
                 ? GetHullCenter(_entryAnchorHull)
                 : submarine.position;
 
-            float dist = Vector3.Distance(_rb.position, refPoint);
-            float maxDist = _entryAnchorHull != null ? latchDistance : sightRange;
+            float distToRef = Vector3.Distance(_rb.position, refPoint);
+            float distToSub = Vector3.Distance(_rb.position, submarine.position);
 
-            if (dist <= maxDist && !_passenger.IsBoarded)
+            // Distance d'accrochage normale vs distance de décrochage (beaucoup plus grande pour éviter le yo-yo)
+            float latchThreshold = Mathf.Max(latchDistance, sightRange * 0.6f);
+            float unlatchThreshold = Mathf.Max(latchDistance * 2.5f, sightRange * 1.5f);
+
+            if (!_passenger.IsBoarded)
             {
-                _passenger.SetBoardedSubmarine(_subNav);
-                _lastCheckPos = submarine.InverseTransformPoint(_rb.position);
-                _stuckTimer = 0f;
+                if (distToRef <= latchThreshold || distToSub <= latchThreshold)
+                {
+                    _passenger.SetBoardedSubmarine(_subNav);
+                    _lastCheckPos = submarine.InverseTransformPoint(_rb.position);
+                    _stuckTimer = 0f;
+                }
             }
-            else if (dist > maxDist + 2f && _passenger.IsBoarded)
+            else
+            {
+                // S'il est DÉJÀ accroché, on ne le décroche que s'il s'est vraiment beaucoup éloigné
+                // (comme ça il peut faire le tour du sous-marin pour chercher une autre brèche sans jamais dériver)
+                if (distToRef > unlatchThreshold && distToSub > unlatchThreshold)
+                {
+                    _passenger.SetBoardedSubmarine(null);
+                    _lastCheckPos = _rb.position;
+                    _stuckTimer = 0f;
+                }
+            }
+        }
+        else if (_passenger.IsBoarded)
+        {
+            // Sécurité supplémentaire : s'il repasse en Patrol alors qu'il est encore collé au sous-marin,
+            // on ne le décroche que s'il s'éloigne vraiment du sous-marin.
+            float distToSub = Vector3.Distance(_rb.position, submarine.position);
+            if (distToSub > latchDistance * 2f)
             {
                 _passenger.SetBoardedSubmarine(null);
                 _lastCheckPos = _rb.position;
                 _stuckTimer = 0f;
             }
-        }
-        else if (_passenger.IsBoarded)
-        {
-            _passenger.SetBoardedSubmarine(null);
-            _lastCheckPos = _rb.position;
-            _stuckTimer = 0f;
         }
     }
 
@@ -400,6 +447,44 @@ public class EnemyFollowAI : MonoBehaviour
         MoveToward(goalPos, targetRef, stoppingDistance, speed);
     }
 
+    private void MoveAndAttackPlayer()
+    {
+        if (player == null) return;
+
+        // 1. S'il y a une cloison à casser devant pour atteindre le joueur,
+        // on ne la casse QUE si on ne voit pas le joueur directement
+        if (!CanSeeTarget(player, isSubmarineTarget: false))
+        {
+            SubmarineHull wallAhead = GetBlockingBreakableHull(player.position);
+            if (wallAhead != null && (_currentRoom == null || IsTargetBehindWall(player.position, wallAhead)))
+            {
+                MoveAndAttackHull(wallAhead);
+                return; // Ici, return; est valide car MoveAndAttackPlayer est void
+            }
+        }
+
+        // 2. Calcul de la distance vers le joueur
+        float dist = Vector3.Distance(_rb.position, player.position);
+
+        if (dist > attackRange)
+        {
+            // On lui demande de s'approcher jusqu'à attackRange (pas stoppingDistance !)
+            MoveToward(player.position, player, attackRange * 0.8f, moveSpeed);
+        }
+        else
+        {
+            // Assez proche : on s'arrête, on se tourne vers lui et on attaque
+            ApplyStop();
+            RotateToward(player.position - _rb.position);
+
+            if (Time.time >= _nextAttackTime)
+            {
+                _nextAttackTime = Time.time + attackCooldown;
+                PerformAoEAttack();
+            }
+        }
+    }
+
     private bool IsTargetBehindWall(Vector3 goalPos, SubmarineHull wall)
     {
         Vector3 wallPos = GetHullCenter(wall);
@@ -416,7 +501,8 @@ public class EnemyFollowAI : MonoBehaviour
 
         if (dist > attackRange)
         {
-            MoveToward(hitPos, hull.transform, stoppingDistance, moveSpeed);
+            MoveToward(hitPos, hull.transform, attackRange * 0.8f, moveSpeed);
+            
         }
         else
         {
@@ -426,8 +512,7 @@ public class EnemyFollowAI : MonoBehaviour
             if (Time.time >= _nextAttackTime)
             {
                 _nextAttackTime = Time.time + attackCooldown;
-                if (!hull.IsPassable)
-                    hull.ApplyDamage(hullDamagePerHit);
+                PerformAoEAttack();
             }
         }
     }
@@ -447,8 +532,10 @@ public class EnemyFollowAI : MonoBehaviour
             return;
         }
 
-        Vector3 steerDir = GetAvoidanceDirection(toTarget.normalized, targetRef);
-
+        Vector3 steerDir = (_state == EnemyAIState.EnterSubmarine)
+            ? toTarget.normalized
+            : GetAvoidanceDirection(toTarget.normalized, targetRef);
+        
         // Détection de blocage en repère relatif au sous-marin si accroché, sinon en repère monde
         Vector3 currentRefPos = (_passenger.IsBoarded && submarine != null)
             ? submarine.InverseTransformPoint(_rb.position)
@@ -581,6 +668,16 @@ public class EnemyFollowAI : MonoBehaviour
     private SubmarineHull FindBestEntryHull()
     {
         if (_subHulls == null) return null;
+        
+        if (_entryAnchorHull != null && _entryAnchorHull.isExterior)
+        {
+            float currentAnchorDistSqr = (GetHullCenter(_entryAnchorHull) - _rb.position).sqrMagnitude;
+            if (currentAnchorDistSqr <= (sightRange * 1.25f) * (sightRange * 1.25f))
+            {
+                if (!IsEntryBlockedByUnbreakable(_entryAnchorHull))
+                    return _entryAnchorHull;
+            }
+        }
 
         SubmarineHull bestPassable = null;
         float bestPassableDistSqr = float.MaxValue;
@@ -600,7 +697,7 @@ public class EnemyFollowAI : MonoBehaviour
             {
                 if (distSqr <= maxPassableSearchDistSqr && distSqr < bestPassableDistSqr)
                 {
-                    if (FindBlockingHullNearEntry(hull) == null)
+                    if (FindBlockingHullNearEntry(hull) == null && !IsEntryBlockedByUnbreakable(hull))
                     {
                         bestPassableDistSqr = distSqr;
                         bestPassable = hull;
@@ -609,8 +706,12 @@ public class EnemyFollowAI : MonoBehaviour
             }
             else if (distSqr < bestClosedDistSqr)
             {
-                bestClosedDistSqr = distSqr;
-                bestClosed = hull;
+                // Évite aussi de choisir un panneau fermé dont l'intérieur est déjà bouché par un meuble/pilier
+                if (!IsEntryBlockedByUnbreakable(hull))
+                {
+                    bestClosedDistSqr = distSqr;
+                    bestClosed = hull;
+                }
             }
         }
 
@@ -620,49 +721,83 @@ public class EnemyFollowAI : MonoBehaviour
     private SubmarineHull FindBlockingHullNearEntry(SubmarineHull entryHull)
     {
         if (entryHull == null) return null;
-        if (!entryHull.IsPassable) return entryHull;
-
-        Vector3 entryPos = GetHullCenter(entryHull);
-        entryPos.y = _enemyCollider != null ? _enemyCollider.bounds.center.y : _rb.position.y;
-
-        float radius = GetEnemyRadius();
-        float halfHeight = _enemyCollider != null ? _enemyCollider.bounds.extents.y * 0.85f : 0.85f;
-
-        // Épaisseur Z fine (0.15f) et largeur ajustée (0.9f) pour ne pas toucher les murs du coin
-        Vector3 halfExtents = new Vector3(radius * 0.9f, halfHeight, 0.15f);
-        Collider[] hits = Physics.OverlapBox(entryPos, halfExtents, entryHull.transform.rotation, obstacleMask,
-            QueryTriggerInteraction.Ignore);
-
-        SubmarineHull closest = null;
-        float bestDistSqr = float.MaxValue;
-
-        foreach (var hit in hits)
+        if (!entryHull.IsPassable)
         {
-            if (hit == _enemyCollider) continue;
-            if (!hit.TryGetComponent<SubmarineHull>(out var hull) || !hull.isExterior || hull.IsPassable) continue;
-
-            // Ignore strictement les murs perpendiculaires (coins, sol, plafond)
-            float alignment = Mathf.Abs(Vector3.Dot(entryHull.transform.forward, hull.transform.forward));
-            if (alignment < 0.85f) continue;
-
-            // Ignore aussi les panneaux trop décalés latéralement du centre de la brèche
-            Vector3 localOffset = entryHull.transform.InverseTransformPoint(GetHullCenter(hull));
-            if (Mathf.Abs(localOffset.x) > radius * 1.4f) continue;
-
-            float distSqr = (GetHullCenter(hull) - _rb.position).sqrMagnitude;
-            if (distSqr < bestDistSqr)
-            {
-                bestDistSqr = distSqr;
-                closest = hull;
-            }
+            _hasEntryTarget = false;
+            return entryHull;
         }
 
-        return closest;
+        Vector3 entryCenter = GetHullCenter(entryHull);
+        Vector3 inwardRef = player != null
+            ? player.position
+            : (submarine != null ? submarine.position : transform.position);
+
+        Vector3 wallNormal = entryHull.transform.forward;
+        if (Vector3.Dot(wallNormal, inwardRef - entryCenter) < 0f)
+            wallNormal = -wallNormal;
+
+        Quaternion projectedRot = Quaternion.LookRotation(wallNormal);
+        float currentY = _enemyCollider != null ? _enemyCollider.bounds.center.y : _rb.position.y;
+        float hullCenterY = entryCenter.y;
+
+        float[] candidateYs =
+        {
+            currentY,
+            hullCenterY,
+            hullCenterY + 0.5f,
+            hullCenterY + 1.0f,
+            hullCenterY - 0.5f
+        };
+
+        float[] offsets = { -0.35f, 0f, 0.35f };
+        SubmarineHull firstBlocking = null;
+
+        foreach (float testY in candidateYs)
+        {
+            SubmarineHull blockingAtThisY = null;
+
+            foreach (float offset in offsets)
+            {
+                Vector3 samplePos = entryCenter + wallNormal * offset;
+                samplePos.y = testY;
+
+                blockingAtThisY = GetHullOverlappingEnemyCollider(samplePos, projectedRot, exteriorOnly: true);
+                if (blockingAtThisY != null)
+                    break;
+
+                // Si un objet incassable bloque à cette hauteur, on essaie la hauteur suivante
+                if (offset >= 0f && IsBlockedByUnbreakableAt(samplePos, projectedRot))
+                {
+                    blockingAtThisY = entryHull; // Marque cette hauteur comme impraticable
+                    break;
+                }
+            }
+
+            if (blockingAtThisY == null)
+            {
+                // On sauvegarde le point d'entrée à l'intérieur en repère LOCAL du sous-marin
+                Vector3 worldEntryTarget = entryCenter + wallNormal * 2.2f;
+                worldEntryTarget.y = testY;
+
+                if (submarine != null)
+                    _entryTargetLocalPos = submarine.InverseTransformPoint(worldEntryTarget);
+                else
+                    _entryTargetLocalPos = worldEntryTarget;
+
+                _hasEntryTarget = true;
+                return null;
+            }
+
+            if (firstBlocking == null)
+                firstBlocking = blockingAtThisY;
+        }
+
+        _hasEntryTarget = false;
+        return firstBlocking;
     }
 
     private SubmarineHull GetBlockingBreakableHull(Vector3 goalPos)
     {
-        // Si une brèche est déjà ouverte devant nous, on essaie d'abord de la traverser au lieu de casser le coin
         if (_currentRoom == null && _entryAnchorHull != null && _entryAnchorHull.IsPassable)
         {
             if (FindBlockingHullNearEntry(_entryAnchorHull) == null)
@@ -674,29 +809,36 @@ public class EnemyFollowAI : MonoBehaviour
         if (dist < 0.01f) return null;
 
         Vector3 dir = toGoal.normalized;
-        float targetY = _enemyCollider != null ? _enemyCollider.bounds.center.y : _rb.position.y;
+        Quaternion projectedRot = Quaternion.LookRotation(dir);
 
-        Vector3 origin = _rb.position - dir * 0.15f;
-        origin.y = targetY;
-
-        float radius = GetEnemyRadius();
-        float halfHeight = _enemyCollider != null ? _enemyCollider.bounds.extents.y * 0.8f : 0.8f;
-
-        // Boîte un peu plus fine pour ne pas accrocher les bords des coins
-        Vector3 halfExtents = new Vector3(radius * 0.75f, halfHeight, 0.15f);
-        Quaternion rot = Quaternion.LookRotation(dir);
-
-        if (Physics.BoxCast(origin, halfExtents, dir, out RaycastHit hit, rot, dist + 0.15f, obstacleMask,
-                QueryTriggerInteraction.Ignore))
+        const int steps = 4;
+        for (int i = 1; i <= steps; i++)
         {
-            if (hit.collider.TryGetComponent<SubmarineHull>(out var hull) && !hull.IsPassable)
-            {
-                // Ignore les murs quasi-parallèles à notre trajectoire (les murs du coin qu'on longe)
-                float headOn = Mathf.Abs(Vector3.Dot(dir, hull.transform.forward));
-                if (headOn < 0.5f)
-                    return null;
+            float t = (float)i / steps;
+            Vector3 samplePos = _rb.position + dir * (dist * t);
 
-                return hull;
+            SubmarineHull blocking = GetHullOverlappingEnemyCollider(samplePos, projectedRot, exteriorOnly: false);
+            if (blocking != null)
+            {
+                // 1. Ignore strictement les sols et plafonds (normale quasi verticale)
+                // sauf si le joueur est réellement à un autre étage au-dessus/en-dessous
+                bool isFloorOrCeiling = Mathf.Abs(blocking.transform.forward.y) > 0.7f;
+                if (isFloorOrCeiling)
+                {
+                    float verticalDiff = Mathf.Abs(goalPos.y - _rb.position.y);
+                    // Si la différence de hauteur est faible, il ne fait que frôler le sol -> on ignore !
+                    if (verticalDiff < 1.5f)
+                        continue;
+                }
+
+                // 2. Ignore aussi les panneaux qui sont sous ses pieds alors qu'il est déjà dans le sous-marin
+                if (_currentRoom != null && blocking.transform.position.y < _rb.position.y - 0.5f)
+                    continue;
+
+                // 3. Ignore les murs qu'on ne fait que frôler parallèlement
+                float headOn = Mathf.Abs(Vector3.Dot(dir, blocking.transform.forward));
+                if (headOn >= 0.4f)
+                    return blocking;
             }
         }
 
@@ -834,6 +976,143 @@ public class EnemyFollowAI : MonoBehaviour
         return false;
     }
 
+    // <summary>
+    /// Projette le vrai collider de l'ennemi à une position/rotation donnée
+    /// et vérifie s'il chevauche réellement un panneau de coque bloquant.
+    /// </summary>
+    private SubmarineHull GetHullOverlappingEnemyCollider(Vector3 testPosition, Quaternion testRotation,
+        bool exteriorOnly, float margin = 0.06f)
+    {
+        if (_enemyCollider == null) return null;
+
+        // Zone de pré-filtrage large basée sur la taille réelle du collider
+        Bounds b = _enemyCollider.bounds;
+        float broadRadius = b.extents.magnitude + margin;
+        Collider[] candidates =
+            Physics.OverlapSphere(testPosition, broadRadius, obstacleMask, QueryTriggerInteraction.Ignore);
+
+        SubmarineHull closestBlocking = null;
+        float maxPenetration = 0f;
+
+        foreach (var col in candidates)
+        {
+            if (col == _enemyCollider) continue;
+            if (!col.TryGetComponent<SubmarineHull>(out var hull) || hull.IsPassable) continue;
+            if (exteriorOnly && !hull.isExterior) continue;
+
+            // Test géométrique EXACT entre le collider de l'ennemi projeté et le collider de la coque
+            if (Physics.ComputePenetration(
+                    _enemyCollider, testPosition, testRotation,
+                    col, col.transform.position, col.transform.rotation,
+                    out _, out float distance))
+            {
+                if (distance > margin && distance > maxPenetration)
+                {
+                    maxPenetration = distance;
+                    closestBlocking = hull;
+                }
+            }
+        }
+
+        return closestBlocking;
+    }
+    
+    // <summary>
+    /// Retourne true si le vrai collider de l'ennemi projeté touche un obstacle incassable
+    /// (ni un SubmarineHull, ni le joueur, ni l'ennemi lui-même).
+    /// </summary>
+    private bool IsBlockedByUnbreakableAt(Vector3 testPosition, Quaternion testRotation, float margin = 0.02f)
+    {
+        if (_enemyCollider == null) return false;
+
+        Bounds b = _enemyCollider.bounds;
+        float broadRadius = b.extents.magnitude + margin;
+        Collider[] candidates = Physics.OverlapSphere(testPosition, broadRadius, obstacleMask, QueryTriggerInteraction.Ignore);
+
+        foreach (var col in candidates)
+        {
+            if (col == _enemyCollider) continue;
+            if (player != null && (col.transform == player || col.transform.IsChildOf(player))) continue;
+            if (col.TryGetComponent<SubmarineHull>(out _)) continue; // Les coques sont gérées séparément
+
+            if (Physics.ComputePenetration(
+                    _enemyCollider, testPosition, testRotation,
+                    col, col.transform.position, col.transform.rotation,
+                    out _, out float distance))
+            {
+                if (distance > margin)
+                    return true;
+            }
+        }
+
+        return false;
+    }
+    
+    private bool IsEntryBlockedByUnbreakable(SubmarineHull entryHull)
+    {
+        if (entryHull == null || !entryHull.IsPassable) return false;
+
+        Vector3 entryCenter = GetHullCenter(entryHull);
+        Vector3 inwardRef = player != null ? player.position : (submarine != null ? submarine.position : transform.position);
+
+        Vector3 wallNormal = entryHull.transform.forward;
+        if (Vector3.Dot(wallNormal, inwardRef - entryCenter) < 0f)
+            wallNormal = -wallNormal;
+
+        Quaternion projectedRot = Quaternion.LookRotation(wallNormal);
+        float[] offsets = { 0.35f, 0.9f, 1.4f }; // Vérifie juste derrière la brèche
+
+        foreach (float offset in offsets)
+        {
+            Vector3 samplePos = entryCenter + wallNormal * offset;
+            if (IsBlockedByUnbreakableAt(samplePos, projectedRot))
+                return true;
+        }
+
+        return false;
+    }
+    
+    private void PerformAoEAttack()
+    {
+        Vector3 hitCenter = transform.position + transform.forward * aoeForwardOffset;
+        Collider[] hits = Physics.OverlapSphere(hitCenter, aoeRadius, damageableLayers, QueryTriggerInteraction.Ignore);
+
+        HashSet<IDamageable> alreadyDamaged = new HashSet<IDamageable>();
+        HashSet<SubmarineHull> alreadyDamagedHulls = new HashSet<SubmarineHull>();
+
+        foreach (Collider hit in hits)
+        {
+            if (hit == _enemyCollider || hit.transform.IsChildOf(transform))
+                continue;
+
+            Vector3 hitPoint = hit.ClosestPoint(hitCenter);
+            float distance = Vector3.Distance(hitCenter, hitPoint);
+            float normalizedDist = Mathf.Clamp01(distance / Mathf.Max(aoeRadius, 0.001f));
+
+            // Calcule le multiplicateur entre minFalloffMultiplier (au bord) et 1 (au centre)
+            float curveValue = Mathf.Clamp01(damageFalloff.Evaluate(normalizedDist));
+            float damageMultiplier = Mathf.Lerp(minFalloffMultiplier, 1f, curveValue);
+
+            // 1. Dégâts aux entités (Joueur, autres créatures...)
+            IDamageable damageable = hit.GetComponentInParent<IDamageable>();
+            if (damageable != null && alreadyDamaged.Add(damageable))
+            {
+                float finalDamage = playerDamagePerHit * damageMultiplier;
+                damageable.TakeDamage(finalDamage, hitPoint);
+            }
+
+            // 2. Optionnel : dégâts progressifs aux coques prises dans la zone
+            if (aoeHitsHulls)
+            {
+                SubmarineHull hull = hit.GetComponentInParent<SubmarineHull>();
+                if (hull != null && !hull.IsPassable && alreadyDamagedHulls.Add(hull))
+                {
+                    hull.ApplyDamage(hullDamagePerHit * damageMultiplier);
+                }
+            }
+        }
+    }
+
     private void OnDrawGizmosSelected()
     {
         Gizmos.color = Color.yellow;
@@ -854,20 +1133,83 @@ public class EnemyFollowAI : MonoBehaviour
             Gizmos.DrawSphere(_lastKnownPlayerPos, 0.35f);
         }
 
-        if (_entryAnchorHull != null && _enemyCollider != null)
+        // Visualisation des 3 projections du vrai collider dans la brèche
+        Collider col = _enemyCollider != null ? _enemyCollider : GetComponent<Collider>();
+        if (_entryAnchorHull != null && col != null)
         {
-            Gizmos.color = Color.cyan;
-            Vector3 entryPos = GetHullCenter(_entryAnchorHull);
-            entryPos.y = _enemyCollider.bounds.center.y;
+            Vector3 entryCenter = GetHullCenter(_entryAnchorHull);
+            Vector3 inwardRef = player != null
+                ? player.position
+                : (submarine != null ? submarine.position : transform.position);
 
-            float radius = GetEnemyRadius();
-            float halfHeight = _enemyCollider.bounds.extents.y * 0.85f;
-            Vector3 boxSize = new Vector3(radius * 1.8f, halfHeight * 2f, 0.3f);
+            Vector3 wallNormal = _entryAnchorHull.transform.forward;
+            if (Vector3.Dot(wallNormal, inwardRef - entryCenter) < 0f)
+                wallNormal = -wallNormal;
 
-            Matrix4x4 old = Gizmos.matrix;
-            Gizmos.matrix = Matrix4x4.TRS(entryPos, _entryAnchorHull.transform.rotation, Vector3.one);
-            Gizmos.DrawWireCube(Vector3.zero, boxSize);
-            Gizmos.matrix = old;
+            Quaternion projectedRot = Quaternion.LookRotation(wallNormal);
+
+            // On récupère la hauteur à partir de _entryTargetLocalPos (en repère monde) si disponible
+            if (Application.isPlaying && _hasEntryTarget && submarine != null)
+            {
+                Vector3 worldTarget = submarine.TransformPoint(_entryTargetLocalPos);
+                entryCenter.y = worldTarget.y;
+
+                // Bonus : une petite sphère verte montre le point d'arrivée visé à l'intérieur
+                Gizmos.color = Color.green;
+                Gizmos.DrawSphere(worldTarget, 0.25f);
+                Gizmos.DrawLine(transform.position, worldTarget);
+            }
+
+            float[] offsets = { -0.35f, 0f, 0.35f };
+            for (int i = 0; i < offsets.Length; i++)
+            {
+                Vector3 samplePos = entryCenter + wallNormal * offsets[i];
+
+                // Rouge si le collider projeté touche une coque bloquante, Cyan si la voie est libre
+                bool isBlocked = Application.isPlaying &&
+                                 GetHullOverlappingEnemyCollider(samplePos, projectedRot, exteriorOnly: true) != null;
+
+                Gizmos.color = isBlocked ? Color.red : Color.cyan;
+                DrawColliderGizmo(col, samplePos, projectedRot);
+            }
         }
+        
+        Gizmos.color = new Color(1f, 0f, 0f, 0.35f);
+        Vector3 aoeCenter = transform.position + transform.forward * aoeForwardOffset;
+        Gizmos.DrawWireSphere(aoeCenter, aoeRadius);
+    }
+
+    private void DrawColliderGizmo(Collider col, Vector3 position, Quaternion rotation)
+    {
+        Matrix4x4 oldMatrix = Gizmos.matrix;
+        Gizmos.matrix = Matrix4x4.TRS(position, rotation, transform.lossyScale);
+
+        if (col is BoxCollider box)
+        {
+            Gizmos.DrawWireCube(box.center, box.size);
+        }
+        else if (col is SphereCollider sphere)
+        {
+            Gizmos.DrawWireSphere(sphere.center, sphere.radius);
+        }
+        else if (col is CapsuleCollider capsule)
+        {
+            Vector3 halfExtents = new Vector3(capsule.radius, capsule.height * 0.5f, capsule.radius);
+            if (capsule.direction == 0)
+                halfExtents = new Vector3(capsule.height * 0.5f, capsule.radius, capsule.radius);
+            else if (capsule.direction == 2)
+                halfExtents = new Vector3(capsule.radius, capsule.radius, capsule.height * 0.5f);
+
+            Gizmos.DrawWireCube(capsule.center, halfExtents * 2f);
+        }
+        else
+        {
+            // Fallback pour MeshCollider ou autre
+            Gizmos.matrix = oldMatrix;
+            Gizmos.DrawWireCube(position, col.bounds.size);
+            return;
+        }
+
+        Gizmos.matrix = oldMatrix;
     }
 }

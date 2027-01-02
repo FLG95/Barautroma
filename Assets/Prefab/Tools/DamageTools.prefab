@@ -259,13 +259,14 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RepairToolBehavior
   damagePerSecond: 2
+  enemyDamagePerSecond: 15
   interactDistance: 4
   interactLayerMask:
     serializedVersion: 2
     m_Bits: 128
   obstacleLayerMask:
     serializedVersion: 2
-    m_Bits: 4294967295
+    m_Bits: 1983
   damageParticles: {fileID: 0}
   repairLight: {fileID: 0}
   beam: {fileID: 1683434153201067063}

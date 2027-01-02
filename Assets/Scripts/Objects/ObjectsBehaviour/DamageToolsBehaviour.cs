@@ -1,16 +1,14 @@
 using System;
 using UnityEngine;
 
-public class RepairToolBehavior : MonoBehaviour, IUsable
+public class DamageToolsBehaviour : MonoBehaviour, IUsable
 {
-    [Header("Réparation")] [SerializeField]
+    [Header("Dégats")] [SerializeField]
     private float damagePerSecond = 20f;
-
+    [SerializeField] private float enemyDamagePerSecond = 15f;
     [SerializeField] private float interactDistance = 1f;
     [SerializeField] private LayerMask interactLayerMask;
-
-    [SerializeField]
-    private LayerMask obstacleLayerMask = ~0; // Murs, caisses, coques (pense à décocher le layer Player)
+    [SerializeField] private LayerMask obstacleLayerMask = ~0; // Murs, caisses, coques mais pas player
 
     [Header("Effet visuel")] [SerializeField]
     private ParticleSystem damageParticles; // Étincelles / chalumeau
@@ -70,6 +68,7 @@ public class RepairToolBehavior : MonoBehaviour, IUsable
         Ray camRay = new Ray(mainCamera.transform.position, mainCamera.transform.forward);
         Vector3 targetPoint = camRay.GetPoint(interactDistance);
         SubmarineHull targetHull = null;
+        IDamageable targetDamageable = null; // <--- 1. Ajoute la variable pour l'ennemi
 
         if (Physics.Raycast(camRay, out RaycastHit camHit, interactDistance, obstacleLayerMask,
                 QueryTriggerInteraction.Ignore))
@@ -81,6 +80,10 @@ public class RepairToolBehavior : MonoBehaviour, IUsable
             {
                 targetHull = camHit.collider.GetComponentInParent<SubmarineHull>();
             }
+
+            // <--- 2. Récupère l'interface IDamageable si c'est un ennemi
+            // (Pense à t'assurer que le layer de l'ennemi est coché dans obstacleLayerMask)
+            targetDamageable = camHit.collider.GetComponentInParent<IDamageable>();
         }
 
         // 2. Raycast depuis le muzzle vers la cible pour empêcher le beam de traverser un mur/caisse
@@ -101,13 +104,23 @@ public class RepairToolBehavior : MonoBehaviour, IUsable
                 {
                     targetHull = null;
                 }
+
+                // <--- 3. Même sécurité pour l'ennemi : bloqué par un obstacle = pas de dégâts
+                if (targetDamageable != null && muzzleHit.collider.GetComponentInParent<IDamageable>() != targetDamageable)
+                {
+                    targetDamageable = null;
+                }
             }
         }
 
-        // 3. Réparation uniquement si aucune caisse/mur ne bloque le rayon
+        // 3. Dégât / Réparation uniquement si aucune caisse/mur ne bloque le rayon
         if (targetHull != null)
         {
             targetHull.ApplyDamage(damagePerSecond * Time.deltaTime);
+        }
+        else if (targetDamageable != null) // 4. Applique les dégâts à l'ennemi
+        {
+            targetDamageable.TakeDamage(enemyDamagePerSecond * Time.deltaTime, targetPoint);
         }
 
         SetVisualEffect(true);

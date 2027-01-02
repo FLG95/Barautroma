@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -7,33 +8,42 @@ public class UnderwaterEnvironmentController : MonoBehaviour
     [SerializeField] private GameObject fogOverlay;
     [SerializeField] private Volume underwaterVolume;
     [SerializeField] private Transform cameraTransform;
-
+    
     [Header("État")]
     public bool isInsideSubmarine = true;
-    private SubmarineRoom currentRoom;
-    
-    // Optionnel : si tu as un niveau d'eau extérieur (surface de l'océan)
+    private SubmarineRoom _currentRoom;
+    private HealthAndOxygen _playerHealth; // <--- 1. Ajoute la référence
+
     [SerializeField] private bool useOceanSurfaceY = false;
     [SerializeField] private float oceanSurfaceY = 0f;
+    
+
+    private void Start()
+    {
+        _playerHealth = GetComponent<HealthAndOxygen>();
+    }
 
     private void Update()
     {
         bool isSubmerged = !isInsideSubmarine;
         
-        // Si le joueur est DANS le sous-marin, il passe quand même sous l'eau
-        // dès que la caméra descend sous le niveau de la brèche
-        if (isInsideSubmarine && currentRoom != null && cameraTransform != null)
+        if (isInsideSubmarine && _currentRoom != null && cameraTransform != null)
         {
-            if (currentRoom.floodLevel > 0.001f)
+            if (_currentRoom.floodLevel > 0.001f)
             {
-                isSubmerged = cameraTransform.position.y < currentRoom.GetWaterWorldY(cameraTransform.position);
+                isSubmerged = cameraTransform.position.y < _currentRoom.GetWaterWorldY(cameraTransform.position);
             }
         }
 
-        // Si le joueur est dehors mais au-dessus de la surface, il n'est pas sous l'eau
         if (isSubmerged && useOceanSurfaceY && cameraTransform != null)
         {
             isSubmerged = cameraTransform.position.y < oceanSurfaceY;
+        }
+
+        // <--- 2. Met à jour la dépletion d'oxygène selon si la tête est sous l'eau
+        if (_playerHealth != null)
+        {
+            _playerHealth.SetOxygenDepletion(isSubmerged);
         }
 
         if (fogOverlay != null && fogOverlay.activeSelf != isSubmerged)
@@ -52,16 +62,17 @@ public class UnderwaterEnvironmentController : MonoBehaviour
     {
         isInsideSubmarine = value;
     }
+
     public void SetCurrentRoom(SubmarineRoom room)
     {
-        currentRoom = room;
+        _currentRoom = room;
     }
 
     public void ClearCurrentRoom(SubmarineRoom room)
     {
-        if (currentRoom == room)
+        if (_currentRoom == room)
         {
-            currentRoom = null;
+            _currentRoom = null;
         }
     }
 }

@@ -265,7 +265,7 @@ MonoBehaviour:
     m_Bits: 128
   obstacleLayerMask:
     serializedVersion: 2
-    m_Bits: 4294967295
+    m_Bits: 1983
   repairParticles: {fileID: 0}
   repairLight: {fileID: 0}
   beam: {fileID: 1683434153201067063}
