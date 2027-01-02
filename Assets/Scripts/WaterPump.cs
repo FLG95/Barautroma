@@ -13,8 +13,7 @@ public class WaterPump : MonoBehaviour, IInteractable
     {
         if (room == null)
             room = GetComponentInParent<SubmarineRoom>();
-
-
+        
     }
 
     private void FixedUpdate()

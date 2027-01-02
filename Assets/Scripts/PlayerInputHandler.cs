@@ -8,6 +8,7 @@ public class PlayerInputHandler : MonoBehaviour
     private HotbarController _hotbarController;
     private InventoryUIManager _uiManager;
     private HeldItemController _heldItemController;
+    private Submarine3DSonar _sonar;
 
     private void Awake()
     {
@@ -15,6 +16,7 @@ public class PlayerInputHandler : MonoBehaviour
         _hotbarController = GetComponent<HotbarController>();
         _uiManager = FindAnyObjectByType<InventoryUIManager>();
         _heldItemController = GetComponent<HeldItemController>();
+        _sonar = FindAnyObjectByType<Submarine3DSonar>();
     }
 
     // --- Mouvement & Sous-marin ---
@@ -82,6 +84,15 @@ public class PlayerInputHandler : MonoBehaviour
 
     public void OnRightClick(InputAction.CallbackContext context)
     {
+        if (_playerMovement.GetIsPiloting() && _sonar != null)
+        {
+            if (context.performed)
+                _sonar.SetRotating(true);
+            else if (context.canceled)
+                _sonar.SetRotating(false);
+            return;
+        }
+
         if (context.performed)
             _playerMovement.CancelSubmarineNavigation();
     }
